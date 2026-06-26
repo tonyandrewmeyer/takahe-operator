@@ -1,26 +1,29 @@
 # Contributing
 
 To make contributions to this charm, you'll need a working [development setup](https://juju.is/docs/sdk/dev-setup).
+The project uses `uv` for dependency management and `tox` for test environments.
 
-You can create an environment for development with `tox`:
+## Environment setup
 
 ```shell
-tox devenv -e integration
-source venv/bin/activate
+python -m venv .venv
+source .venv/bin/activate
+pip install uv
+uv pip install --group unit --group lint --group static
 ```
 
 ## Testing
 
-This project uses `tox` for managing test environments. There are some pre-configured environments
-that can be used for linting and formatting code when you're preparing contributions to the charm:
+This project uses `tox` for managing test environments. The pre-configured environments
+can be used for linting, formatting, and testing code when you're preparing contributions:
 
 ```shell
-tox run -e format        # update your code according to linting rules
-tox run -e lint          # code style
-tox run -e static        # static type checking
+tox run -e format        # format code
+tox run -e lint          # code style, spelling, and ruff checks
+tox run -e static        # static type checking with pyright
 tox run -e unit          # unit tests
-tox run -e integration   # integration tests
-tox                      # runs 'format', 'lint', 'static', and 'unit' environments
+tox run -e integration   # integration tests with Jubilant
+tox                      # runs format, lint, static, and unit environments
 ```
 
 ## Build the charm
@@ -31,38 +34,37 @@ Build the charm in this git repository using:
 charmcraft pack
 ```
 
-## Deploy the charm
+## Deploy locally
 
-1. Deploy the charm itself
+1. Build and deploy the charm:
 
 ```shell
-juju deploy ./takahe-k8s_ubuntu-22.04-amd64.charm --resource takahe-image=jointakahe/takahe
+juju deploy ./takahe-k8s_amd64.charm --resource takahe-image=jointakahe/takahe
 ```
 
-2. Deploy postgresql-k8s and traefik-k8s
+2. Deploy postgresql-k8s and traefik-k8s:
 
 ```shell
 juju deploy postgresql-k8s --channel=14/stable --trust
-juju deploy traefik-k8s
+juju deploy traefik-k8s --channel=latest/stable --trust
 ```
 
-3. Integrate takahē with postgresql and traefik:
+3. Integrate Takahē with postgresql and traefik:
 
 ```shell
 juju integrate takahe-k8s postgresql-k8s
 juju integrate takahe-k8s traefik-k8s
+juju config takahe-k8s main-domain=example.com
 ```
 
-# Notes
+## Notes
 
 ### Places where non-ASCII characters don't work
 
-* Charm name: "Invalid instance name: Name can only contain alphanumeric and hyphen characters"
-* Juju model names: "model names may only contain lowercase letters, digits and hyphens"
-* Juju relations: "ERROR "takahe-operator:takahē-peer" is not a valid relation key" (this left the model in a very broken state that I couldn't fix even with remove-application --force)
-* Juju container & images (hangs installing)
-* Secret keys: Invalid secret keys: ['takahē-secret-key']. Keys should be lowercase letters and digits, at least 3 characters long, start with a letter, and not start or end with a hyphen.
-* GitHub repo names.
-* `pyproject.toml` `project.name`
-
-<!-- You may want to include any contribution/style guidelines in this document>
+- Charm name: "Invalid instance name: Name can only contain alphanumeric and hyphen characters"
+- Juju model names: "model names may only contain lowercase letters, digits and hyphens"
+- Juju relations: "ERROR `takahe-operator:takahē-peer` is not a valid relation key"
+- Juju container and image names
+- Secret keys: invalid secret keys like `takahē-secret-key`
+- GitHub repo names
+- `pyproject.toml` `project.name`

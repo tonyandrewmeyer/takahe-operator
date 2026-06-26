@@ -1,59 +1,67 @@
+# Copyright 2024 Tony Meyer
+# See LICENSE file for licensing details.
+
 [project]
 name = "takahe-operator"
 version = "0.1dev1"
 description = "Charmed operator for the Takahē service, for use with Juju"
 readme = "README.md"
-license = { file="LICENSE" }
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
 authors = [
-    {name = "Tony Meyer", email="tony@aotearoa.dev"},
+    { name = "Tony Meyer", email = "tony@aotearoa.dev" },
 ]
 classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
-  "Intended Audience :: System Administrators",
-  "License :: OSI Approved :: Apache Software License",
-  "Natural Language :: English",
-  "Operating System :: POSIX :: Linux",
-  "Programming Language :: Python :: 3",
-  "Topic :: Communications",
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: Apache Software License",
+    "Natural Language :: English",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Communications",
 ]
 dependencies = [
-  "cosl",
-  "ops~=2.11",
-  "pydantic",
+    "cosl>=0.0.40",
+    "cryptography",
+    "ops>=3.7",
+    "pydantic",
 ]
-[project.optional-dependencies]
-format = [
-  "ruff",
-]
-integration = [
-  "juju",
-  "pytest",
-  "pytest-operator",
-]
+
+[dependency-groups]
 lint = [
-  "codespell",
-  "ruff",
-]
-static = [
-  "pyright",
+    "ruff",
+    "codespell",
+    "pyright",
 ]
 unit = [
-  "coverage[toml]",
-  "ops-scenario",
-  "pytest",
+    "coverage[toml]",
+    "ops[testing]",
+    "pytest",
 ]
+integration = [
+    "jubilant",
+    "pytest",
+    "PyYAML",
+]
+
 [project.urls]
-"Homepage" = "https://github.com/tonyadnrewmeyer/takahe-operator"
+"Homepage" = "https://github.com/tonyandrewmeyer/takahe-operator"
 "Issues" = "https://github.com/tonyandrewmeyer/takahe-operator/issues"
 "Repository" = "https://github.com/tonyandrewmeyer/takahe-operator"
 "Takahē" = "https://jointakahe.org"
 
-[tool.black]
-line-length = 99
-target-version = ["py38"]
+# Testing tools configuration
+[tool.coverage.run]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+
+[tool.pytest.ini_options]
+minversion = "6.0"
+log_cli_level = "INFO"
 
 # Linting tools configuration
-
 [tool.ruff]
 line-length = 99
 target-version = "py311"
@@ -72,11 +80,12 @@ select = [
     "N",
     # flake8-builtins
     "A",
-    # pyflakes-docstrings
+    # pydocstyle
     "D",
 ]
 ignore = [
     "E501",
+    "D105",
     "D107",
     "D203",
     "D204",
@@ -90,28 +99,16 @@ ignore = [
     "D409",
     "D413",
 ]
-per-file-ignores = {"tests/*" = ["D100","D101","D102","D103","D104"]}
+per-file-ignores = {"tests/*" = ["D100", "D101", "D102", "D103", "D104"]}
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 
 [tool.codespell]
 skip = "build,lib,venv,icon.svg,.tox,.git,.mypy_cache,.ruff_cache,.coverage"
 
-[tool.pytest.ini_options]
-minversion = "6.0"
-log_cli_level = "INFO"
-
-# Formatting tools configuration
-
-[tool.coverage.run]
-branch = true
-
-[tool.coverage.report]
-show_missing = true
-
 [tool.pyright]
-include = [
-    "src/*.py",
-    "tests/**.py",
-]
+include = ["src"]
 pythonVersion = "3.11"
 pythonPlatform = "All"
 typeCheckingMode = "strict"

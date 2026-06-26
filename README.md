@@ -37,14 +37,56 @@ but there are other aspects to running an ActivityPub server that you must handl
 particular, supporting your users, moderation, defederation (if needed), knowing how to
 handle illegal content, and so on.
 
-## Other resources
+## Deploy
 
-<!-- If your charm is documented somewhere else other than Charmhub, provide a link separately. -->
+```bash
+juju deploy takahe-k8s
+juju config takahe-k8s main-domain=example.com
+juju deploy postgresql-k8s --channel 14/stable --trust
+juju deploy traefik-k8s --channel latest/stable --trust
+juju integrate takahe-k8s postgresql-k8s
+juju integrate takahe-k8s traefik-k8s
+juju status --watch 2s
+```
 
-- [Read more](https://jointakahe.org) (note that this charm is not official or affiliated with Takahē)
+## Day-2 actions
 
-- [Code of conduct](https://ubuntu.com/community/code-of-conduct)
+The charm provides several Juju actions for operating Takahē:
+
+```bash
+juju run takahe-k8s/0 add-superuser username=admin email=admin@example.com
+juju run takahe-k8s/0 migrate
+juju run takahe-k8s/0 prune-posts
+juju run takahe-k8s/0 generate-vapid-keys
+juju run takahe-k8s/0 cycle-secret-key
+```
+
+## Observability
+
+The charm supports the COS ecosystem:
+
+- Prometheus scraping on the metrics-exporter container (`:9100/metrics`)
+- Loki log forwarding from all workload containers
+- A Grafana dashboard available in `src/grafana_dashboards/takahe.json`
+
+## Testing
+
+Unit tests use the `ops` `scenario` framework and can be run with `tox`:
+
+```bash
+tox -e unit
+tox -e lint
+tox -e static
+tox -e integration  # requires an active Juju controller
+```
+
+## Development
 
 - [Contributing](CONTRIBUTING.md)
+- [Design](DESIGN.md)
+- [Code of conduct](https://ubuntu.com/community/code-of-conduct)
 
-- See the [Juju SDK documentation](https://juju.is/docs/sdk) for more information about developing and improving charms.
+## Resources
+
+- [Read more](https://jointakahe.org) (note that this charm is not official or affiliated with Takahē)
+- [Juju SDK documentation](https://juju.is/docs/sdk)

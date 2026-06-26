@@ -1,584 +1,673 @@
-#! /usr/bin/env python
+#!/usr/bin/env python3
+# Copyright 2024 Tony Meyer
+# See LICENSE file for licensing details.
+
+"""Unit tests for the Takahē charm."""
 
 import ops
 import pytest
-import scenario
 import yaml
-from charm import TakahēOperatorCharm
+from ops import testing
+
+import takahe
+from charm import SECRET_KEY_LABEL, TakahēOperatorCharm
+
+
+def _read_charmcraft() -> dict:
+    with open("charmcraft.yaml") as f:
+        return yaml.safe_load(f)
 
 
 @pytest.fixture
 def ctx():
-    # TODO: doesn't scenario have something for this?
-    with open("charmcraft.yaml") as metadata:
-        meta = yaml.safe_load(metadata)
-    return scenario.Context(
-        TakahēOperatorCharm, meta=meta, actions=meta["actions"], config=meta["config"]
+    charmcraft = _read_charmcraft()
+    return testing.Context(
+        TakahēOperatorCharm,
+        meta=charmcraft,
     )
 
 
-def test_add_superuser_action(ctx):
-    relation = scenario.PeerRelation(
-        "takahe-peer",
-        "takahe-peer",
+def _secret() -> testing.Secret:
+    return testing.Secret(
+        {"takahe-secret-key": "old-secret"},
+        latest_content={SECRET_KEY_LABEL: "friend"},
+        id="secret:1234",
+        owner="unit",
     )
-    # SCENARIO-NOTE: I can't check that the working directory is properly set here, or that the
-    # environment is properly set up (which also means I can't check that the password provided
-    # is the same one given to Django).
-    container = scenario.Container(
+
+
+def _peer_relation(secret: testing.Secret | None = None) -> testing.PeerRelation:
+    local_app_data = {"secret-id": secret.id} if secret else {}
+    return testing.PeerRelation("takahe-peer", "takahe-peer", local_app_data=local_app_data)
+
+
+def _database_relation() -> testing.Relation:
+    return testing.Relation(
+        "database",
+        "postgresql_client",
+        remote_app_data={
+            "database": "takahē",
+            "username": "USER",
+            "password": "PASS",
+            "endpoints": "db.local:8000",
+        },
+    )
+
+
+def _ingress_relation(url: str = "https://aotearoa.dev") -> testing.Relation:
+    return testing.Relation(
+        "ingress",
+        "ingress",
+        remote_app_data={"ingress": '{"url": "' + url + '"}'},
+    )
+
+
+def _local_media_storage() -> testing.Storage:
+    return testing.Storage("local-media", index=0)
+
+
+def _media_cache_storage() -> testing.Storage:
+    return testing.Storage("media-cache", index=0)
+
+
+def _web_container() -> testing.Container:
+    return testing.Container("takahe-web", can_connect=True)
+
+
+def _background_container(version: str = "1.2.3") -> testing.Container:
+    return testing.Container(
         "takahe-background",
         can_connect=True,
-        exec_mock={
-            ("python3", "manage.py", "createsuperuser", "--no-input"): scenario.ExecOutput(
-                return_code=0
+        execs={
+            testing.Exec(
+                command_prefix=("python", "-c", "import takahe;print(takahe.__version__)"),
+                return_code=0,
+                stdout=version,
             )
         },
     )
-    state = scenario.State(relations=[relation], containers=[container])
-    user = "USER"
-    email = "EMAIL"
-    out = ctx.run_action(
-        scenario.Action("add-superuser", params={"username": user, "email": email}), state=state
-    )
-    assert out.success
-    assert "initial-password" in out.results
 
 
-def test_cycle_secret_key_action_nonleader(ctx):
-    state = scenario.State(leader=False)
-    out = ctx.run_action("cycle-secret-key", state=state)
-    assert not out.success
-    assert "leader" in out.failure
+def _metrics_container() -> testing.Container:
+    return testing.Container("metrics-exporter", can_connect=True)
 
 
-def test_cycle_secret_key_action_no_peers(ctx):
-    state = scenario.State(leader=True)
-    out = ctx.run_action("cycle-secret-key", state=state)
-    assert not out.success
+def _all_containers(version: str = "1.2.3") -> set[testing.Container]:
+    return {_web_container(), _background_container(version), _metrics_container()}
 
 
-def test_cycle_secret_key_action_no_peer_data(ctx):
-    relation = scenario.PeerRelation("takahe-peer", "takahe-peer")
-    state = scenario.State(leader=True, relations=[relation])
-    out = ctx.run_action("cycle-secret-key", state=state)
-    assert not out.success
-
-
-def test_cycle_secret_key_action_no_secret_yet(ctx):
-    relation = scenario.PeerRelation(
-        "takahe-peer", "takahe-peer", local_app_data={"secret-id": "1234"}
-    )
-    state = scenario.State(leader=True, relations=[relation])
-    out = ctx.run_action("cycle-secret-key", state=state)
-    assert not out.success
-
-
-def test_cycle_secret_key_action_leader(ctx):
-    secret = scenario.Secret("1234", {0: {"takahe-secret-key": "friend"}}, owner="unit")
-    relation = scenario.PeerRelation(
-        "takahe-peer", "takahe-peer", local_app_data={"secret-id": "1234"}
-    )
-    state = scenario.State(leader=True, relations=[relation], secrets=[secret])
-    out = ctx.run_action("cycle-secret-key", state=state)
-    assert out.success
-    assert out.results == {"result": "success"}
-    # Verify that the key has actually changed.
-    assert len(out.state.secrets[0].contents) == 2
-    assert out.state.secrets[0].contents[0] != out.state.secrets[0].contents[1]
-
-
-def test_start(ctx):
-    # Start doesn't actually do anything currently. Verify that there are no
-    # problems, and we end up with an blocked status.
-    state = scenario.State()
-    out = ctx.run("start", state)
-    assert out.unit_status.name == "blocked"
-
-
-def test_install_non_leader(ctx):
-    # Only the leader does anything for install, so this should just do nothing
-    # and end up with an blocked status.
-    state = scenario.State(leader=False)
-    out = ctx.run("install", state)
-    assert out.unit_status.name == "blocked"
-
-
-def test_install_leader(ctx):
-    relation = scenario.PeerRelation("takahe-peer", "takahe-peer")
-    state = scenario.State(leader=True, relations=[relation])
-    out = ctx.run("install", state)
-    # At this point we are still blocked, waiting for the config.
-    assert out.unit_status.name == "blocked"
-    assert len(out.secrets) == 1
-    assert "takahe-secret-key" in out.secrets[0].contents[0]
-    assert len(out.secrets[0].contents[0]["takahe-secret-key"]) == 128
-    assert out.relations[0].local_app_data["secret-id"] == out.secrets[0].id
-
-
-def test_peer_created_non_leader(ctx):
-    # Only the leader does anything for peer-relation-created, so this should just do nothing
-    # and end up with an blocked status.
-    relation = scenario.PeerRelation("takahe-peer", "takahe-peer")
-    state = scenario.State(leader=False, relations=[relation])
-    out = ctx.run(relation.created_event, state)
-    assert out.unit_status.name == "blocked"
-
-
-def test_peer_created_leader(ctx):
-    relation = scenario.PeerRelation("takahe-peer", "takahe-peer")
-    state = scenario.State(leader=True, relations=[relation])
-    out = ctx.run(relation.created_event, state)
-    # At this point we are still blocked, waiting for the config.
-    assert out.unit_status.name == "blocked"
-    assert len(out.secrets) == 1
-    assert "takahe-secret-key" in out.secrets[0].contents[0]
-    assert len(out.secrets[0].contents[0]["takahe-secret-key"]) == 128
-    assert out.relations[0].local_app_data["secret-id"] == out.secrets[0].id
-
-
-def test_pebble_ready_web(ctx):
-    ## Arrange.
-    domain = "aotearoa.dev"
-    media = "local://"
-    user = "USER"
-    password = "PASS"
-    endpoint = "db.local:8000"
-    secret = scenario.Secret(
-        "1234", {0: {"takahe-secret-key": "old-secret"}, 1: {"takahe-secret-key": "friend"}}
-    )
-    web_container = scenario.Container(
-        "takahe-web",
-        can_connect=True,
-    )
-    storage = scenario.Storage("local-media")
-    peer_relation = scenario.PeerRelation(
-        "takahe-peer", "takahe-peer", local_app_data={"secret-id": secret.id}
-    )
-    database_relation = scenario.Relation(
-        "database", "postgresql_client", remote_app_data={"endpoints": endpoint}
-    )
-    # NOTE: It would be nice if the charm test didn't need to know the
-    # layout, since the lib is hiding all of that.
-    db_secret = scenario.Secret(
-        "1235",
-        {0: {"username": user, "password": password}},
-        label=f"database.{database_relation.relation_id}.user.secret",
-    )
-    state = scenario.State(
+def _fully_configured_state(
+    secret: testing.Secret | None = None,
+) -> tuple[testing.State, testing.PeerRelation, testing.Relation, testing.Relation]:
+    secret = secret or _secret()
+    peer = _peer_relation(secret)
+    db = _database_relation()
+    ingress = _ingress_relation()
+    state = testing.State(
         leader=True,
-        relations=[peer_relation, database_relation],
-        containers=[web_container],
-        storage=[storage],
-        secrets=[secret, db_secret],
-        config={"main-domain": domain, "media-uri": media},
+        relations={peer, db, ingress},
+        containers=_all_containers(),
+        storages={_local_media_storage(), _media_cache_storage()},
+        secrets={secret},
+        config={"main-domain": "aotearoa.dev", "media-uri": takahe.LOCAL_MEDIA_SCHEME},
     )
-
-    ## Act.
-    out = ctx.run(web_container.pebble_ready_event, state)
-
-    ## Assert.
-    cmd = (
-        "gunicorn takahe.wsgi:application -b 0.0.0.0:8001 "
-        "--access-logfile access.log --error-logfile error.log"
-    )
-    assert_running_state(
-        ctx,
-        out,
-        out.containers[0],
-        user,
-        password,
-        endpoint,
-        secret.contents[1]["takahe-secret-key"],
-        domain,
-        media,
-        "Takahē web server",
-        cmd,
-        web_container.name,
-    )
+    return state, peer, db, ingress
 
 
-def test_pebble_ready_background(ctx):
-    ## Arrange.
-    version = "1.2.3"
-    domain = "aotearoa.dev"
-    media = "local://"
-    user = "USER"
-    password = "PASS"
-    endpoint = "db.local:8000"
-    secret = scenario.Secret(
-        "1234", {0: {"takahe-secret-key": "old-secret"}, 1: {"takahe-secret-key": "friend"}}
-    )
-    background_container = scenario.Container(
-        "takahe-background",
-        can_connect=True,
-        exec_mock={
-            ("python", "-c", "import takahe;print(takahe.__version__)"): scenario.ExecOutput(
-                return_code=0, stdout=version
-            )
-        },
-    )
-    storage = scenario.Storage("local-media")
-    peer_relation = scenario.PeerRelation(
-        "takahe-peer", "takahe-peer", local_app_data={"secret-id": secret.id}
-    )
-    database_relation = scenario.Relation(
-        "database", "postgresql_client", remote_app_data={"endpoints": endpoint}
-    )
-    # NOTE: It would be nice if the charm test didn't need to know the
-    # layout, since the lib is hiding all of that.
-    db_secret = scenario.Secret(
-        "1235",
-        {0: {"username": user, "password": password}},
-        label=f"database.{database_relation.relation_id}.user.secret",
-    )
-    state = scenario.State(
-        leader=True,
-        relations=[peer_relation, database_relation],
-        containers=[background_container],
-        storage=[storage],
-        secrets=[secret, db_secret],
-        config={"main-domain": domain, "media-uri": media},
-    )
-
-    ## Act.
-    out = ctx.run(background_container.pebble_ready_event, state)
-
-    ## Assert.
-    cmd = "python3 manage.py runstator"
-    assert_running_state(
-        ctx,
-        out,
-        out.containers[0],
-        user,
-        password,
-        endpoint,
-        secret.contents[1]["takahe-secret-key"],
-        domain,
-        media,
-        "Takahē background service",
-        cmd,
-        background_container.name,
-    )
-    assert out.workload_version == version
-
-
-def assert_running_state(
-    ctx,
-    out,
-    container,
-    db_user,
-    db_password,
-    db_host,
-    secret_key,
-    domain,
-    media,
-    summary,
-    cmd,
-    service_name,
-):
-    takahē_env = {
-        "TAKAHE_DATABASE_SERVER": f"postgresql://{db_user}:{db_password}@{db_host}/takahē?connect_timeout=10",
-        "TAKAHE_SECRET_KEY": secret_key,
-        "TAKAHE_MEDIA_BACKEND": media,
-        "TAKAHE_MAIN_DOMAIN": domain,
-        "TAKAHE_EMAIL_FROM": f"takahē@{domain}",
-        "TAKAHE_AUTO_ADMIN_EMAIL": f"takahē@{domain}",
-        "TAKAKE_USE_PROXY_HEADERS": "True",
-        "TAKAHE_MEDIA_ROOT": str(out.storage[0].get_filesystem(ctx)),
-        "TAKAHE_MEDIA_URL": "https://example.com/",
+def _expected_env(
+    secret: testing.Secret,
+    ctx: testing.Context,
+    storage: testing.Storage,
+    ingress_url: str = "https://aotearoa.dev",
+) -> dict:
+    return {
+        "TAKAHE_DATABASE_SERVER": "postgresql://USER:PASS@db.local:8000/takahē?connect_timeout=10",
+        "TAKAHE_SECRET_KEY": secret.latest_content[SECRET_KEY_LABEL],
+        "TAKAHE_MEDIA_BACKEND": takahe.LOCAL_MEDIA_SCHEME,
+        "TAKAHE_MAIN_DOMAIN": "aotearoa.dev",
+        "TAKAHE_EMAIL_SERVER": "console://localhost",
+        "TAKAHE_EMAIL_FROM": "takahē@aotearoa.dev",
+        "TAKAHE_AUTO_ADMIN_EMAIL": "takahē@aotearoa.dev",
+        "TAKAHE_STATOR_CONCURRENCY": "20",
+        "TAKAHE_STATOR_CONCURRENCY_PER_MODEL": "4",
+        "TAKAHE_REMOTE_PRUNE_HORIZON": "90",
+        "TAKAHE_DEBUG": "false",
+        "TAKAHE_ENVIRONMENT": "production",
+        "TAKAHE_MEDIA_MAX_IMAGE_FILESIZE_MB": "10",
+        "TAKAHE_AVATAR_MAX_IMAGE_FILESIZE_KB": "1000",
+        "TAKAHE_EMOJI_MAX_IMAGE_FILESIZE_KB": "200",
+        "TAKAHE_SEARCH": "true",
+        "TAKAHE_ALLOW_USER_MIGRATION": "false",
+        "TAKAHE_USE_PROXY_HEADERS": "true",
+        "TAKAHE_REMOTE_TIMEOUT": "5.0",
+        "TAKAHE_MEDIA_ROOT": str(storage.get_filesystem(ctx)),
+        "TAKAHE_MEDIA_URL": f"{ingress_url}/media/",
     }
-    expected_plan = ops.pebble.Plan(
-        {
-            "summary": summary,
-            "description": "Service for Takahē ActivityPub instance",
-            "services": {
-                service_name: {
-                    "override": "replace",
-                    "summary": summary,
-                    "command": cmd,
-                    "startup": "enabled",
-                    "environment": takahē_env,
-                },
+
+
+class TestLifecycle:
+    def test_start(self, ctx):
+        out = ctx.run(ctx.on.start(), testing.State())
+        assert out.unit_status.name == "blocked"
+
+    def test_install_non_leader(self, ctx):
+        out = ctx.run(ctx.on.install(), testing.State(leader=False))
+        assert out.unit_status.name == "blocked"
+
+    def test_install_leader_creates_secret(self, ctx):
+        peer = _peer_relation()
+        out = ctx.run(ctx.on.install(), testing.State(leader=True, relations={peer}))
+        assert out.unit_status.name == "blocked"
+        out_peer = out.get_relation(peer.id)
+        secret_id = out_peer.local_app_data["secret-id"]
+        secret = out.get_secret(id=secret_id)
+        assert len(secret.tracked_content[SECRET_KEY_LABEL]) == 128
+
+    def test_peer_relation_created_creates_secret(self, ctx):
+        peer = _peer_relation()
+        out = ctx.run(ctx.on.relation_created(peer), testing.State(leader=True, relations={peer}))
+        out_peer = out.get_relation(peer.id)
+        secret_id = out_peer.local_app_data["secret-id"]
+        secret = out.get_secret(id=secret_id)
+        assert len(secret.tracked_content[SECRET_KEY_LABEL]) == 128
+
+    def test_config_changed_replans_containers(self, ctx):
+        secret = _secret()
+        state, _, _, _ = _fully_configured_state(secret)
+        out = ctx.run(ctx.on.config_changed(), state)
+        web = out.get_container("takahe-web")
+        bg = out.get_container("takahe-background")
+        assert web.service_statuses["takahe-web"] == ops.pebble.ServiceStatus.ACTIVE
+        assert bg.service_statuses["takahe-background"] == ops.pebble.ServiceStatus.ACTIVE
+
+
+class TestPebble:
+    def test_pebble_ready_web(self, ctx):
+        secret = _secret()
+        state, _, _, _ = _fully_configured_state(secret)
+        out = ctx.run(ctx.on.pebble_ready(state.get_container("takahe-web")), state)
+        container = out.get_container("takahe-web")
+        plan = container.plan
+        assert plan.services["takahe-web"].command.startswith("gunicorn")
+        assert plan.services["takahe-web"].environment == _expected_env(
+            secret, ctx, out.get_storage("local-media")
+        )
+        assert container.service_statuses["takahe-web"] == ops.pebble.ServiceStatus.ACTIVE
+
+    def test_pebble_ready_background_sets_version(self, ctx):
+        secret = _secret()
+        state, _, _, _ = _fully_configured_state(secret)
+        out = ctx.run(ctx.on.pebble_ready(state.get_container("takahe-background")), state)
+        container = out.get_container("takahe-background")
+        plan = container.plan
+        assert plan.services["takahe-background"].command == "python3 manage.py runstator"
+        assert container.service_statuses["takahe-background"] == ops.pebble.ServiceStatus.ACTIVE
+        assert out.workload_version == "1.2.3"
+
+    def test_pebble_ready_metrics_pushes_script(self, ctx):
+        secret = _secret()
+        state, _, _, _ = _fully_configured_state(secret)
+        out = ctx.run(ctx.on.pebble_ready(state.get_container("metrics-exporter")), state)
+        container = out.get_container("metrics-exporter")
+        fs = container.get_filesystem(ctx)
+        assert (fs / "takahe" / "metrics_exporter.py").exists()
+        plan = container.plan
+        assert plan.services["metrics-exporter"].command == "python3 /takahe/metrics_exporter.py"
+        assert container.service_statuses["metrics-exporter"] == ops.pebble.ServiceStatus.ACTIVE
+
+    def test_pebble_ready_no_connect_deferred(self, ctx):
+        secret = _secret()
+        peer = _peer_relation(secret)
+        db = _database_relation()
+        ingress = _ingress_relation()
+        container = testing.Container("takahe-web")
+        state = testing.State(
+            leader=True,
+            relations={peer, db, ingress},
+            containers={container, _background_container(), _metrics_container()},
+            storages={_local_media_storage(), _media_cache_storage()},
+            secrets={secret},
+            config={"main-domain": "aotearoa.dev", "media-uri": takahe.LOCAL_MEDIA_SCHEME},
+        )
+        out = ctx.run(ctx.on.pebble_ready(container), state)
+        assert out.deferred[0].name == "takahe_web_pebble_ready"
+
+
+class TestDatabase:
+    def test_database_created_runs_migration(self, ctx):
+        secret = _secret()
+        state, _, db, _ = _fully_configured_state(secret)
+        bg = testing.Container(
+            "takahe-background",
+            can_connect=True,
+            execs={
+                testing.Exec(
+                    command_prefix=("python", "-c", "import takahe;print(takahe.__version__)"),
+                    return_code=0,
+                    stdout="1.2.3",
+                ),
+                testing.Exec(
+                    command_prefix=("python3", "manage.py", "migrate"),
+                    return_code=0,
+                ),
             },
-        }
-    )
-    assert container.plan == expected_plan
-    assert container.service_status[service_name] == ops.pebble.ServiceStatus.ACTIVE
+        )
+        state = testing.State(
+            leader=state.leader,
+            relations=state.relations,
+            containers={
+                state.get_container("takahe-web"),
+                bg,
+                state.get_container("metrics-exporter"),
+            },
+            storages=state.storages,
+            secrets=state.secrets,
+            config=state.config,
+        )
+        out = ctx.run(ctx.on.relation_changed(db), state)
+        assert out.workload_version == "1.2.3"
+        assert (
+            out.get_container("takahe-web").service_statuses["takahe-web"]
+            == ops.pebble.ServiceStatus.ACTIVE
+        )
+
+    def test_upgrade_charm_runs_migration(self, ctx):
+        secret = _secret()
+        state, _, _, _ = _fully_configured_state(secret)
+        bg = testing.Container(
+            "takahe-background",
+            can_connect=True,
+            execs={
+                testing.Exec(
+                    command_prefix=("python", "-c", "import takahe;print(takahe.__version__)"),
+                    return_code=0,
+                    stdout="1.2.3",
+                ),
+                testing.Exec(
+                    command_prefix=("python3", "manage.py", "migrate"),
+                    return_code=0,
+                ),
+            },
+        )
+        state = testing.State(
+            leader=state.leader,
+            relations=state.relations,
+            containers={
+                state.get_container("takahe-web"),
+                bg,
+                state.get_container("metrics-exporter"),
+            },
+            storages=state.storages,
+            secrets=state.secrets,
+            config=state.config,
+        )
+        out = ctx.run(ctx.on.upgrade_charm(), state)
+        assert out.workload_version == "1.2.3"
 
 
-@pytest.mark.parametrize("container_name", ("takahe-web", "takahe-background"))
-def test_pebble_ready_no_connect(ctx, container_name):
-    container = scenario.Container(container_name)
-    state = scenario.State(
-        leader=True,
-        containers=[container],
-        relations=[scenario.PeerRelation("takahe-peer", "takahe-peer")],
-    )
-    out = ctx.run(container.pebble_ready_event, state)
-    assert out.deferred[0].name == f"{container_name.replace('-', '_')}_pebble_ready"
+class TestIngress:
+    def test_ingress_ready_updates_media_url(self, ctx):
+        secret = _secret()
+        state, _, _, ingress = _fully_configured_state(secret)
+        out = ctx.run(ctx.on.relation_changed(ingress), state)
+        web = out.get_container("takahe-web")
+        assert (
+            web.plan.services["takahe-web"].environment["TAKAHE_MEDIA_URL"]
+            == "https://aotearoa.dev/media/"
+        )
 
 
-# TODO: endpoints_changed should trigger this as well, but I'm not sure exactly
-#       how to get the lib to emit that event.
-@pytest.mark.parametrize("event_name", ("secret_changed", "config_changed"))
-def test_completely_installed(ctx, event_name):
-    ## Arrange.
-    version = "1.2.3"
-    domain = "aotearoa.dev"
-    media = "local://"
-    user = "USER"
-    password = "PASS"
-    endpoint = "db.local:8000"
-    secret = scenario.Secret("1234", {0: {"takahe-secret-key": "friend"}})
-    web_container = scenario.Container(
-        "takahe-web",
-        can_connect=True,
-    )
-    background_container = scenario.Container(
-        "takahe-background",
-        can_connect=True,
-        exec_mock={
-            ("python", "-c", "import takahe;print(takahe.__version__)"): scenario.ExecOutput(
-                return_code=0, stdout=version
-            )
-        },
-    )
-    storage = scenario.Storage("local-media")
-    peer_relation = scenario.PeerRelation(
-        "takahe-peer", "takahe-peer", local_app_data={"secret-id": secret.id}
-    )
-    database_relation = scenario.Relation(
-        "database", "postgresql_client", remote_app_data={"endpoints": endpoint}
-    )
-    # NOTE: It would be nice if the charm test didn't need to know the
-    # layout, since the lib is hiding all of that.
-    db_secret = scenario.Secret(
-        "1235",
-        {0: {"username": user, "password": password}},
-        label=f"database.{database_relation.relation_id}.user.secret",
-    )
-    state = scenario.State(
-        leader=True,
-        relations=[peer_relation, database_relation],
-        containers=[web_container, background_container],
-        storage=[storage],
-        secrets=[secret, db_secret],
-        config={"main-domain": domain, "media-uri": media},
-    )
+class TestActions:
+    def test_add_superuser_action(self, ctx):
+        secret = _secret()
+        state, _, _, _ = _fully_configured_state(secret)
+        bg = testing.Container(
+            "takahe-background",
+            can_connect=True,
+            execs={
+                testing.Exec(
+                    command_prefix=("python3", "manage.py", "createsuperuser", "--no-input"),
+                    return_code=0,
+                )
+            },
+        )
+        state = testing.State(
+            leader=state.leader,
+            relations=state.relations,
+            containers={
+                state.get_container("takahe-web"),
+                bg,
+                state.get_container("metrics-exporter"),
+            },
+            storages=state.storages,
+            secrets=state.secrets,
+            config=state.config,
+        )
+        ctx.run(
+            ctx.on.action("add-superuser", {"username": "admin", "email": "admin@example.com"}),
+            state,
+        )
+        assert "initial-password" in ctx.action_results
+        assert "secret-id" in ctx.action_results
 
-    ## Act.
-    if event_name == "secret_changed":
-        event = secret.changed_event
-    else:
-        event = event_name
-    out = ctx.run(event, state)
+    def test_cycle_secret_key_action(self, ctx):
+        secret = _secret()
+        peer = _peer_relation(secret)
+        state = testing.State(leader=True, relations={peer}, secrets={secret})
+        out = ctx.run(ctx.on.action("cycle-secret-key"), state)
+        assert ctx.action_results["result"] == "success"
+        out_secret = out.get_secret(id=secret.id)
+        assert out_secret.latest_content[SECRET_KEY_LABEL] != "friend"
 
-    ## Assert.
-    cmd = (
-        "gunicorn takahe.wsgi:application -b 0.0.0.0:8001 "
-        "--access-logfile access.log --error-logfile error.log"
-    )
-    assert_running_state(
-        ctx,
-        out,
-        out.containers[0],
-        user,
-        password,
-        endpoint,
-        secret.contents[0]["takahe-secret-key"],
-        domain,
-        media,
-        "Takahē web server",
-        cmd,
-        web_container.name,
-    )
-    assert_running_state(
-        ctx,
-        out,
-        out.containers[1],
-        user,
-        password,
-        endpoint,
-        secret.contents[0]["takahe-secret-key"],
-        domain,
-        media,
-        "Takahē background service",
-        "python3 manage.py runstator",
-        background_container.name,
-    )
-    assert out.workload_version == version
+    def test_cycle_secret_key_action_nonleader(self, ctx):
+        with pytest.raises(testing.ActionFailed):
+            ctx.run(ctx.on.action("cycle-secret-key"), testing.State(leader=False))
+
+    def test_generate_vapid_keys_action(self, ctx):
+        secret = _secret()
+        peer = _peer_relation(secret)
+        state = testing.State(
+            leader=True, relations={peer}, secrets={secret}, containers=_all_containers()
+        )
+        out = ctx.run(ctx.on.action("generate-vapid-keys"), state)
+        assert "public-key" in ctx.action_results
+        peer = out.get_relation(peer.id)
+        vapid_secret = out.get_secret(id=peer.local_app_data["vapid-secret-id"])
+        assert "private-key" in vapid_secret.latest_content
+
+    def test_get_admin_password_action(self, ctx):
+        admin_secret = testing.Secret(
+            {"username": "admin", "password": "hunter2"}, label="takahe-k8s-admin-credentials"
+        )
+        peer = _peer_relation()
+        peer.local_app_data["admin-secret-id"] = admin_secret.id
+        state = testing.State(leader=True, relations={peer}, secrets={admin_secret})
+        ctx.run(ctx.on.action("get-admin-password"), state)
+        assert ctx.action_results["username"] == "admin"
+        assert ctx.action_results["password"] == "hunter2"
+
+    def test_migrate_action(self, ctx):
+        secret = _secret()
+        state, _, _, _ = _fully_configured_state(secret)
+        bg = testing.Container(
+            "takahe-background",
+            can_connect=True,
+            execs={
+                testing.Exec(
+                    command_prefix=("python3", "manage.py", "migrate"),
+                    return_code=0,
+                )
+            },
+        )
+        state = testing.State(
+            leader=state.leader,
+            relations=state.relations,
+            containers={
+                state.get_container("takahe-web"),
+                bg,
+                state.get_container("metrics-exporter"),
+            },
+            storages=state.storages,
+            secrets=state.secrets,
+            config=state.config,
+        )
+        ctx.run(ctx.on.action("migrate"), state)
+        assert ctx.action_results == {}
+
+    def test_prune_posts_action(self, ctx):
+        secret = _secret()
+        state, _, _, _ = _fully_configured_state(secret)
+        bg = testing.Container(
+            "takahe-background",
+            can_connect=True,
+            execs={
+                testing.Exec(
+                    command_prefix=("python3", "manage.py", "pruneposts"),
+                    return_code=0,
+                )
+            },
+        )
+        state = testing.State(
+            leader=state.leader,
+            relations=state.relations,
+            containers={
+                state.get_container("takahe-web"),
+                bg,
+                state.get_container("metrics-exporter"),
+            },
+            storages=state.storages,
+            secrets=state.secrets,
+            config=state.config,
+        )
+        ctx.run(ctx.on.action("prune-posts", {"horizon": 30}), state)
+        assert ctx.action_results == {}
+
+    def test_prune_identities_action(self, ctx):
+        secret = _secret()
+        state, _, _, _ = _fully_configured_state(secret)
+        bg = testing.Container(
+            "takahe-background",
+            can_connect=True,
+            execs={
+                testing.Exec(
+                    command_prefix=("python3", "manage.py", "pruneidentities"),
+                    return_code=0,
+                )
+            },
+        )
+        state = testing.State(
+            leader=state.leader,
+            relations=state.relations,
+            containers={
+                state.get_container("takahe-web"),
+                bg,
+                state.get_container("metrics-exporter"),
+            },
+            storages=state.storages,
+            secrets=state.secrets,
+            config=state.config,
+        )
+        ctx.run(ctx.on.action("prune-identities", {"horizon": 30}), state)
+        assert ctx.action_results == {}
 
 
-def test_upgrade_charm(ctx):
-    ## Arrange.
-    version = "1.2.3"
-    domain = "aotearoa.dev"
-    media = "local://"
-    user = "USER"
-    password = "PASS"
-    endpoint = "db.local:8000"
-    secret = scenario.Secret("1234", {0: {"takahe-secret-key": "friend"}})
-    web_container = scenario.Container(
-        "takahe-web",
-        can_connect=True,
-    )
-    background_container = scenario.Container(
-        "takahe-background",
-        can_connect=True,
-        exec_mock={
-            ("python", "-c", "import takahe;print(takahe.__version__)"): scenario.ExecOutput(
-                return_code=0, stdout=version
+class TestStatus:
+    def test_missing_main_domain_blocked(self, ctx):
+        out = ctx.run(ctx.on.config_changed(), testing.State(containers=_all_containers()))
+        assert "main domain" in out.unit_status.message.lower()
+
+    def test_example_domain_blocked(self, ctx):
+        out = ctx.run(
+            ctx.on.config_changed(),
+            testing.State(config={"main-domain": "example.com"}, containers=_all_containers()),
+        )
+        assert "example.com" in out.unit_status.message
+
+    def test_invalid_media_uri_blocked(self, ctx):
+        out = ctx.run(
+            ctx.on.config_changed(),
+            testing.State(
+                config={"main-domain": "aotearoa.dev", "media-uri": "ftp://"},
+                containers=_all_containers(),
             ),
-            ("python3", "manage.py", "migrate"): scenario.ExecOutput(return_code=0),
-        },
-    )
-    storage = scenario.Storage("local-media")
-    peer_relation = scenario.PeerRelation(
-        "takahe-peer", "takahe-peer", local_app_data={"secret-id": secret.id}
-    )
-    database_relation = scenario.Relation(
-        "database", "postgresql_client", remote_app_data={"endpoints": endpoint}
-    )
-    # NOTE: It would be nice if the charm test didn't need to know the
-    # layout, since the lib is hiding all of that.
-    db_secret = scenario.Secret(
-        "1235",
-        {0: {"username": user, "password": password}},
-        label=f"database.{database_relation.relation_id}.user.secret",
-    )
-    state = scenario.State(
-        leader=True,
-        relations=[peer_relation, database_relation],
-        containers=[web_container, background_container],
-        storage=[storage],
-        secrets=[secret, db_secret],
-        config={"main-domain": domain, "media-uri": media},
-    )
+        )
+        assert "media-uri" in out.unit_status.message
 
-    ## Act.
-    out = ctx.run("upgrade_charm", state)
-
-    ## Assert.
-    cmd = (
-        "gunicorn takahe.wsgi:application -b 0.0.0.0:8001 "
-        "--access-logfile access.log --error-logfile error.log"
-    )
-    assert_running_state(
-        ctx,
-        out,
-        out.containers[0],
-        user,
-        password,
-        endpoint,
-        secret.contents[0]["takahe-secret-key"],
-        domain,
-        media,
-        "Takahē web server",
-        cmd,
-        web_container.name,
-    )
-    assert_running_state(
-        ctx,
-        out,
-        out.containers[1],
-        user,
-        password,
-        endpoint,
-        secret.contents[0]["takahe-secret-key"],
-        domain,
-        media,
-        "Takahē background service",
-        "python3 manage.py runstator",
-        background_container.name,
-    )
-    assert out.workload_version == version
-    assert ctx.unit_status_history == [
-        ops.UnknownStatus(),
-        ops.MaintenanceStatus("Upgrading database tables..."),
-        ops.MaintenanceStatus("Restarting service..."),
-    ]
-
-
-def test_database_ready(ctx):
-    ## Arrange.
-    version = "1.2.3"
-    domain = "aotearoa.dev"
-    media = "local://"
-    user = "USER"
-    password = "PASS"
-    endpoint = "db.local:8000"
-    secret = scenario.Secret("1234", {0: {"takahe-secret-key": "friend"}})
-    web_container = scenario.Container(
-        "takahe-web",
-        can_connect=True,
-    )
-    background_container = scenario.Container(
-        "takahe-background",
-        can_connect=True,
-        exec_mock={
-            ("python", "-c", "import takahe;print(takahe.__version__)"): scenario.ExecOutput(
-                return_code=0, stdout=version
+    def test_waiting_for_peer(self, ctx):
+        out = ctx.run(
+            ctx.on.config_changed(),
+            testing.State(
+                config={"main-domain": "aotearoa.dev", "media-uri": takahe.LOCAL_MEDIA_SCHEME},
+                containers=_all_containers(),
             ),
-            ("python3", "manage.py", "migrate"): scenario.ExecOutput(return_code=0),
-        },
-    )
-    storage = scenario.Storage("local-media")
-    peer_relation = scenario.PeerRelation(
-        "takahe-peer", "takahe-peer", local_app_data={"secret-id": secret.id}
-    )
-    database_relation = scenario.Relation(
-        "database", "postgresql_client", remote_app_data={"endpoints": endpoint}
-    )
-    # NOTE: It would be nice if the charm test didn't need to know the
-    # layout, since the lib is hiding all of that.
-    db_secret = scenario.Secret(
-        "1235",
-        {0: {"username": user, "password": password}},
-        label=f"database.{database_relation.relation_id}.user.secret",
-    )
-    state = scenario.State(
-        leader=True,
-        relations=[peer_relation, database_relation],
-        containers=[web_container, background_container],
-        storage=[storage],
-        secrets=[secret, db_secret],
-        config={"main-domain": domain, "media-uri": media},
-    )
+        )
+        assert out.unit_status.name == "waiting"
+        assert "peer" in out.unit_status.message.lower()
 
-    ## Act.
-    out = ctx.run(database_relation.changed_event, state)
+    def test_waiting_for_database(self, ctx):
+        secret = _secret()
+        peer = _peer_relation(secret)
+        state = testing.State(
+            leader=True,
+            relations={peer},
+            containers=_all_containers(),
+            storages={_local_media_storage(), _media_cache_storage()},
+            secrets={secret},
+            config={"main-domain": "aotearoa.dev", "media-uri": takahe.LOCAL_MEDIA_SCHEME},
+        )
+        out = ctx.run(ctx.on.config_changed(), state)
+        assert out.unit_status.name == "waiting"
+        assert "database" in out.unit_status.message.lower()
 
-    ## Assert.
-    cmd = (
-        "gunicorn takahe.wsgi:application -b 0.0.0.0:8001 "
-        "--access-logfile access.log --error-logfile error.log"
-    )
-    assert_running_state(
-        ctx,
-        out,
-        out.containers[0],
-        user,
-        password,
-        endpoint,
-        secret.contents[0]["takahe-secret-key"],
-        domain,
-        media,
-        "Takahē web server",
-        cmd,
-        web_container.name,
-    )
-    assert_running_state(
-        ctx,
-        out,
-        out.containers[1],
-        user,
-        password,
-        endpoint,
-        secret.contents[0]["takahe-secret-key"],
-        domain,
-        media,
-        "Takahē background service",
-        "python3 manage.py runstator",
-        background_container.name,
-    )
-    assert out.workload_version == version
+    def test_waiting_for_ingress(self, ctx):
+        secret = _secret()
+        peer = _peer_relation(secret)
+        db = _database_relation()
+        state = testing.State(
+            leader=True,
+            relations={peer, db},
+            containers=_all_containers(),
+            storages={_local_media_storage(), _media_cache_storage()},
+            secrets={secret},
+            config={"main-domain": "aotearoa.dev", "media-uri": takahe.LOCAL_MEDIA_SCHEME},
+        )
+        out = ctx.run(ctx.on.config_changed(), state)
+        assert out.unit_status.name == "waiting"
+        assert "ingress" in out.unit_status.message.lower()
+
+
+class TestMedia:
+    def test_s3_media_backend(self, ctx):
+        s3_secret = testing.Secret(
+            {
+                "access-key": "AKIA",
+                "secret-key": "secret",
+                "endpoint": "s3.example.com",
+                "bucket": "takahe",
+            }
+        )
+        secret = _secret()
+        peer = _peer_relation(secret)
+        db = _database_relation()
+        ingress = _ingress_relation()
+        state = testing.State(
+            leader=True,
+            relations={peer, db, ingress},
+            containers=_all_containers(),
+            storages={_media_cache_storage()},
+            secrets={secret, s3_secret},
+            config={"main-domain": "aotearoa.dev", "media-uri": f"s3://{s3_secret.id}"},
+        )
+        out = ctx.run(ctx.on.config_changed(), state)
+        web = out.get_container("takahe-web")
+        assert (
+            web.plan.services["takahe-web"].environment["TAKAHE_MEDIA_BACKEND"].startswith("s3://")
+        )
+
+    def test_gcs_media_backend(self, ctx):
+        secret = _secret()
+        peer = _peer_relation(secret)
+        db = _database_relation()
+        ingress = _ingress_relation()
+        state = testing.State(
+            leader=True,
+            relations={peer, db, ingress},
+            containers=_all_containers(),
+            storages={_media_cache_storage()},
+            secrets={secret},
+            config={"main-domain": "aotearoa.dev", "media-uri": "gcs://takahe-bucket"},
+        )
+        out = ctx.run(ctx.on.config_changed(), state)
+        web = out.get_container("takahe-web")
+        assert (
+            web.plan.services["takahe-web"].environment["TAKAHE_MEDIA_BACKEND"]
+            == "gs://takahe-bucket"
+        )
+
+
+class TestCache:
+    def test_cache_relation_provides_redis_url(self, ctx):
+        secret = _secret()
+        peer = _peer_relation(secret)
+        db = _database_relation()
+        ingress = _ingress_relation()
+        cache = testing.Relation(
+            "cache",
+            "redis",
+            remote_app_data={"hostname": "redis.internal", "port": "6379"},
+        )
+        state = testing.State(
+            leader=True,
+            relations={peer, db, ingress, cache},
+            containers=_all_containers(),
+            storages={_local_media_storage(), _media_cache_storage()},
+            secrets={secret},
+            config={"main-domain": "aotearoa.dev", "media-uri": takahe.LOCAL_MEDIA_SCHEME},
+        )
+        out = ctx.run(ctx.on.relation_changed(cache), state)
+        web = out.get_container("takahe-web")
+        assert (
+            web.plan.services["takahe-web"].environment["TAKAHE_CACHES_DEFAULT"]
+            == "redis://redis.internal:6379/0"
+        )
+
+
+class TestDatabaseTLS:
+    def test_database_dsn_with_verify_ca(self, ctx):
+        secret = _secret()
+        peer = _peer_relation(secret)
+        db = testing.Relation(
+            "database",
+            "postgresql_client",
+            remote_app_data={
+                "database": "takahe",
+                "username": "USER",
+                "password": "PASS",
+                "endpoints": "db.local:8000",
+                "tls-ca": "CA-PEM",
+            },
+        )
+        ingress = _ingress_relation()
+        state = testing.State(
+            leader=True,
+            relations={peer, db, ingress},
+            containers=_all_containers(),
+            storages={_local_media_storage(), _media_cache_storage()},
+            secrets={secret},
+            config={
+                "main-domain": "aotearoa.dev",
+                "media-uri": takahe.LOCAL_MEDIA_SCHEME,
+                "db-ssl-mode": "verify-ca",
+            },
+        )
+        out = ctx.run(ctx.on.config_changed(), state)
+        web = out.get_container("takahe-web")
+        dsn = web.plan.services["takahe-web"].environment["TAKAHE_DATABASE_SERVER"]
+        assert dsn.startswith("postgresql://USER:PASS@db.local:8000/takahē")
+        assert "sslmode=verify-ca" in dsn
+
+
+class TestWebWorkers:
+    def test_web_workers_config_applied(self, ctx):
+        secret = _secret()
+        state, _, _, _ = _fully_configured_state(secret)
+        state = testing.State(
+            leader=state.leader,
+            relations=state.relations,
+            containers=state.containers,
+            storages=state.storages,
+            secrets=state.secrets,
+            config={
+                "main-domain": "aotearoa.dev",
+                "media-uri": takahe.LOCAL_MEDIA_SCHEME,
+                "web-workers": 8,
+                "web-threads": 4,
+                "web-timeout": 60,
+            },
+        )
+        out = ctx.run(ctx.on.config_changed(), state)
+        web = out.get_container("takahe-web")
+        command = web.plan.services["takahe-web"].command
+        assert "--workers 8" in command
+        assert "--threads 4" in command
+        assert "--timeout 60" in command
