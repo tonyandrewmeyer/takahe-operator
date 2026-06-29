@@ -1,0 +1,2639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code transcript - page 2</title>
+    <style>
+:root { --bg-color: #f5f5f5; --card-bg: #ffffff; --user-bg: #e3f2fd; --user-border: #1976d2; --assistant-bg: #f5f5f5; --assistant-border: #9e9e9e; --thinking-bg: #fff8e1; --thinking-border: #ffc107; --thinking-text: #666; --tool-bg: #f3e5f5; --tool-border: #9c27b0; --tool-result-bg: #e8f5e9; --tool-error-bg: #ffebee; --text-color: #212121; --text-muted: #757575; --code-bg: #263238; --code-text: #aed581; }
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; line-height: 1.6; }
+.container { max-width: 800px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--user-border); }
+.header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid var(--user-border); padding-bottom: 8px; margin-bottom: 24px; }
+.header-row h1 { border-bottom: none; padding-bottom: 0; margin-bottom: 0; flex: 1; min-width: 200px; }
+.message { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.message.user { background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.message.assistant { background: var(--card-bg); border-left: 4px solid var(--assistant-border); }
+.message.tool-reply { background: #fff8e1; border-left: 4px solid #ff9800; }
+.tool-reply .role-label { color: #e65100; }
+.tool-reply .tool-result { background: transparent; padding: 0; margin: 0; }
+.tool-reply .tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.message-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.role-label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.user .role-label { color: var(--user-border); }
+time { color: var(--text-muted); font-size: 0.8rem; }
+.timestamp-link { color: inherit; text-decoration: none; }
+.timestamp-link:hover { text-decoration: underline; }
+.message:target { animation: highlight 2s ease-out; }
+@keyframes highlight { 0% { background-color: rgba(25, 118, 210, 0.2); } 100% { background-color: transparent; } }
+.message-content { padding: 16px; }
+.message-content p { margin: 0 0 12px 0; }
+.message-content p:last-child { margin-bottom: 0; }
+.thinking { background: var(--thinking-bg); border: 1px solid var(--thinking-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 0.9rem; color: var(--thinking-text); }
+.thinking-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: #f57c00; margin-bottom: 8px; }
+.thinking p { margin: 8px 0; }
+.assistant-text { margin: 8px 0; }
+.tool-use { background: var(--tool-bg); border: 1px solid var(--tool-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-header { font-weight: 600; color: var(--tool-border); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.tool-icon { font-size: 1.1rem; }
+.tool-description { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 8px; font-style: italic; }
+.tool-result { background: var(--tool-result-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.tool-result.tool-error { background: var(--tool-error-bg); }
+.file-tool { border-radius: 8px; padding: 12px; margin: 12px 0; }
+.write-tool { background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%); border: 1px solid #4caf50; }
+.edit-tool { background: linear-gradient(135deg, #fff3e0 0%, #fce4ec 100%); border: 1px solid #ff9800; }
+.file-tool-header { font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.write-header { color: #2e7d32; }
+.edit-header { color: #e65100; }
+.file-tool-icon { font-size: 1rem; }
+.file-tool-path { font-family: monospace; background: rgba(0,0,0,0.08); padding: 2px 8px; border-radius: 4px; }
+.file-tool-fullpath { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; word-break: break-all; }
+.file-content { margin: 0; }
+.edit-section { display: flex; margin: 4px 0; border-radius: 4px; overflow: hidden; }
+.edit-label { padding: 8px 12px; font-weight: bold; font-family: monospace; display: flex; align-items: flex-start; }
+.edit-old { background: #fce4ec; }
+.edit-old .edit-label { color: #b71c1c; background: #f8bbd9; }
+.edit-old .edit-content { color: #880e4f; }
+.edit-new { background: #e8f5e9; }
+.edit-new .edit-label { color: #1b5e20; background: #a5d6a7; }
+.edit-new .edit-content { color: #1b5e20; }
+.edit-content { margin: 0; flex: 1; background: transparent; font-size: 0.85rem; }
+.edit-replace-all { font-size: 0.75rem; font-weight: normal; color: var(--text-muted); }
+.write-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #e6f4ea); }
+.edit-tool .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff0e5); }
+.todo-list { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border: 1px solid #81c784; border-radius: 8px; padding: 12px; margin: 12px 0; }
+.todo-header { font-weight: 600; color: #2e7d32; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.todo-items { list-style: none; margin: 0; padding: 0; }
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 0.9rem; }
+.todo-item:last-child { border-bottom: none; }
+.todo-icon { flex-shrink: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 50%; }
+.todo-completed .todo-icon { color: #2e7d32; background: rgba(46, 125, 50, 0.15); }
+.todo-completed .todo-content { color: #558b2f; text-decoration: line-through; }
+.todo-in-progress .todo-icon { color: #f57c00; background: rgba(245, 124, 0, 0.15); }
+.todo-in-progress .todo-content { color: #e65100; font-weight: 500; }
+.todo-pending .todo-icon { color: #757575; background: rgba(0,0,0,0.05); }
+.todo-pending .todo-content { color: #616161; }
+pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; word-wrap: break-word; }
+pre.json { color: #e0e0e0; }
+code { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+pre code { background: none; padding: 0; }
+.user-content { margin: 0; }
+.truncatable { position: relative; }
+.truncatable.truncated .truncatable-content { max-height: 200px; overflow: hidden; }
+.truncatable.truncated::after { content: ''; position: absolute; bottom: 32px; left: 0; right: 0; height: 60px; background: linear-gradient(to bottom, transparent, var(--card-bg)); pointer-events: none; }
+.message.user .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--user-bg)); }
+.message.tool-reply .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, #fff8e1); }
+.tool-use .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-bg)); }
+.tool-result .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--tool-result-bg)); }
+.expand-btn { display: none; width: 100%; padding: 8px 16px; margin-top: 4px; background: rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.1); border-radius: 6px; cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+.expand-btn:hover { background: rgba(0,0,0,0.1); }
+.truncatable.truncated .expand-btn, .truncatable.expanded .expand-btn { display: block; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin: 24px 0; flex-wrap: wrap; }
+.pagination a, .pagination span { padding: 5px 10px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+.pagination a { background: var(--card-bg); color: var(--user-border); border: 1px solid var(--user-border); }
+.pagination a:hover { background: var(--user-bg); }
+.pagination .current { background: var(--user-border); color: white; }
+.pagination .disabled { color: var(--text-muted); border: 1px solid #ddd; }
+.pagination .index-link { background: var(--user-border); color: white; }
+details.continuation { margin-bottom: 16px; }
+details.continuation summary { cursor: pointer; padding: 12px 16px; background: var(--user-bg); border-left: 4px solid var(--user-border); border-radius: 12px; font-weight: 500; color: var(--text-muted); }
+details.continuation summary:hover { background: rgba(25, 118, 210, 0.15); }
+details.continuation[open] summary { border-radius: 12px 12px 0 0; margin-bottom: 0; }
+.index-item { margin-bottom: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background: var(--user-bg); border-left: 4px solid var(--user-border); }
+.index-item a { display: block; text-decoration: none; color: inherit; }
+.index-item a:hover { background: rgba(25, 118, 210, 0.1); }
+.index-item-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(0,0,0,0.03); font-size: 0.85rem; }
+.index-item-number { font-weight: 600; color: var(--user-border); }
+.index-item-content { padding: 16px; }
+.index-item-stats { padding: 8px 16px 12px 32px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid rgba(0,0,0,0.06); }
+.index-item-commit { margin-top: 6px; padding: 4px 8px; background: #fff3e0; border-radius: 4px; font-size: 0.85rem; color: #e65100; }
+.index-item-commit code { background: rgba(0,0,0,0.08); padding: 1px 4px; border-radius: 3px; font-size: 0.8rem; margin-right: 6px; }
+.commit-card { margin: 8px 0; padding: 10px 14px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 6px; }
+.commit-card a { text-decoration: none; color: #5d4037; display: block; }
+.commit-card a:hover { color: #e65100; }
+.commit-card-hash { font-family: monospace; color: #e65100; font-weight: 600; margin-right: 8px; }
+.index-commit { margin-bottom: 12px; padding: 10px 16px; background: #fff3e0; border-left: 4px solid #ff9800; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.index-commit a { display: block; text-decoration: none; color: inherit; }
+.index-commit a:hover { background: rgba(255, 152, 0, 0.1); margin: -10px -16px; padding: 10px 16px; border-radius: 8px; }
+.index-commit-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 4px; }
+.index-commit-hash { font-family: monospace; color: #e65100; font-weight: 600; }
+.index-commit-msg { color: #5d4037; }
+.index-item-long-text { margin-top: 8px; padding: 12px; background: var(--card-bg); border-radius: 8px; border-left: 3px solid var(--assistant-border); }
+.index-item-long-text .truncatable.truncated::after { background: linear-gradient(to bottom, transparent, var(--card-bg)); }
+.index-item-long-text-content { color: var(--text-color); }
+#search-box { display: none; align-items: center; gap: 8px; }
+#search-box input { padding: 6px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; width: 180px; }
+#search-box button, #modal-search-btn, #modal-close-btn { background: var(--user-border); color: white; border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+#search-box button:hover, #modal-search-btn:hover { background: #1565c0; }
+#modal-close-btn { background: var(--text-muted); margin-left: 8px; }
+#modal-close-btn:hover { background: #616161; }
+#search-modal[open] { border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.2); padding: 0; width: 90vw; max-width: 900px; height: 80vh; max-height: 80vh; display: flex; flex-direction: column; }
+#search-modal::backdrop { background: rgba(0,0,0,0.5); }
+.search-modal-header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--assistant-border); background: var(--bg-color); border-radius: 12px 12px 0 0; }
+.search-modal-header input { flex: 1; padding: 8px 12px; border: 1px solid var(--assistant-border); border-radius: 6px; font-size: 16px; }
+#search-status { padding: 8px 16px; font-size: 0.85rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+#search-results { flex: 1; overflow-y: auto; padding: 16px; }
+.search-result { margin-bottom: 16px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.search-result a { display: block; text-decoration: none; color: inherit; }
+.search-result a:hover { background: rgba(25, 118, 210, 0.05); }
+.search-result-page { padding: 6px 12px; background: rgba(0,0,0,0.03); font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.06); }
+.search-result-content { padding: 12px; }
+.search-result mark { background: #fff59d; padding: 1px 2px; border-radius: 2px; }
+@media (max-width: 600px) { body { padding: 8px; } .message, .index-item { border-radius: 8px; } .message-content, .index-item-content { padding: 12px; } pre { font-size: 0.8rem; padding: 8px; } #search-box input { width: 120px; } #search-modal[open] { width: 95vw; height: 90vh; } }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1><a href="index.html" style="color: inherit; text-decoration: none;">Claude Code transcript</a> - page 2/2</h1>
+
+
+<div class="pagination">
+<a href="index.html" class="index-link">Index</a>
+<a href="page-001.html">&larr; Prev</a>
+<a href="page-001.html">1</a>
+<span class="current">2</span>
+<span class="disabled">Next &rarr;</span>
+</div>
+
+
+<div class="message user" id="msg-2026-03-20T23-49-31-946Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-03-20T23-49-31-946Z" class="timestamp-link"><time datetime="2026-03-20T23:49:31.946Z" data-timestamp="2026-03-20T23:49:31.946Z">2026-03-20T23:49:31.946Z</time></a></div><div class="message-content">
+<div class="user-content"><p>wait let's avoid pip and move to be all-in on uv</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-49-35-824Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-49-35-824Z" class="timestamp-link"><time datetime="2026-03-20T23:49:35.824Z" data-timestamp="2026-03-20T23:49:35.824Z">2026-03-20T23:49:35.824Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01LKWfhCenD1QHDVM9QYhV7C"><div class="tool-header"><span class="tool-icon">⚙</span> Read</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;file_path&#34;: &#34;/home/ubuntu/takahe-operator/tox.ini&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-49-35-843Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-49-35-843Z" class="timestamp-link"><time datetime="2026-03-20T23:49:35.843Z" data-timestamp="2026-03-20T23:49:35.843Z">2026-03-20T23:49:35.843Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>     1→[tox]
+     2→requires =
+     3→    tox&gt;=4.2
+     4→env_list =
+     5→    static
+     6→    lint
+     7→    unit
+     8→    scenario
+     9→no_package = true
+    10→skip_missing_interpreters = true
+    11→
+    12→[testenv]
+    13→pass_env =
+    14→    CHARM_BUILD_DIR
+    15→    MODEL_SETTINGS
+    16→    PYTHONPATH
+    17→set_env =
+    18→    PYTHONBREAKPOINT = pdb.set_trace
+    19→    PYTHONPATH = {tox_root}/lib:{[vars]src_path}
+    20→    PY_COLORS = 1
+    21→
+    22→[testenv:static]
+    23→description = Run static type checks
+    24→commands_pre =
+    25→    pip install uv
+    26→    uv pip compile pyproject.toml --extra=static --output-file={tox_root}/requirements-static.txt
+    27→    uv pip sync {tox_root}/requirements-static.txt
+    28→commands =
+    29→    pyright {posargs}
+    30→
+    31→[testenv:lint]
+    32→description = Check code against coding style standards
+    33→commands_pre =
+    34→    pip install uv
+    35→    uv pip compile pyproject.toml --extra=lint --output-file={tox_root}/requirements-lint.txt
+    36→    uv pip sync {tox_root}/requirements-lint.txt
+    37→commands =
+    38→    codespell {tox_root}
+    39→    ruff {[vars]all_path}
+    40→    ruff format {[vars]all_path}
+    41→
+    42→[testenv:unit]
+    43→description = Run unit tests
+    44→commands_pre =
+    45→    pip install uv
+    46→    uv pip compile pyproject.toml --extra=unit --output-file={tox_root}/requirements-unit.txt
+    47→    uv pip sync {tox_root}/requirements-unit.txt
+    48→commands =
+    49→    coverage run --source={[vars]src_path} \
+    50→      -m pytest \
+    51→      --tb native \
+    52→      -v \
+    53→      -s \
+    54→      {posargs} \
+    55→      {[vars]tests_path}/unit
+    56→    coverage report
+    57→
+    58→[testenv:format]
+    59→description = Apply coding style standards to code
+    60→commands_pre =
+    61→    pip install uv
+    62→    uv pip compile pyproject.toml --extra=format --output-file={tox_root}/requirements-format.txt
+    63→    uv pip sync {tox_root}/requirements-format.txt
+    64→commands =
+    65→    ruff --fix {[vars]all_path}
+    66→    ruff format {[vars]all_path}
+    67→
+    68→[testenv:integration]
+    69→description = Run integration tests
+    70→commands_pre =
+    71→    pip install uv
+    72→    uv pip compile pyproject.toml --extra=integration --output-file={tox_root}/requirements-integration.txt
+    73→    uv pip sync {tox_root}/requirements-integration.txt
+    74→commands =
+    75→    pytest -v \
+    76→      -s \
+    77→      --tb native \
+    78→      --log-cli-level=INFO \
+    79→      {posargs} \
+    80→      {[vars]tests_path}/integration
+    81→
+    82→[vars]
+    83→src_path = {tox_root}/src
+    84→tests_path = {tox_root}/tests
+    85→all_path = {[vars]src_path} {[vars]tests_path}
+    86→</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-49-40-820Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-49-40-820Z" class="timestamp-link"><time datetime="2026-03-20T23:49:40.820Z" data-timestamp="2026-03-20T23:49:40.820Z">2026-03-20T23:49:40.820Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>With <code>tox-uv</code> installed, tox already creates venvs with uv. We just need to drop the <code>pip install uv</code> lines and use <code>uv pip</code> directly (which tox-uv makes available inside the env).</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-49-51-071Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-49-51-071Z" class="timestamp-link"><time datetime="2026-03-20T23:49:51.071Z" data-timestamp="2026-03-20T23:49:51.071Z">2026-03-20T23:49:51.071Z</time></a></div><div class="message-content"><div class="file-tool write-tool" data-tool-id="toolu_01SP6LpxSRQFwN29q4YPWkrV">
+<div class="file-tool-header write-header"><span class="file-tool-icon">📝</span> Write <span class="file-tool-path">tox.ini</span></div>
+<div class="file-tool-fullpath">/home/ubuntu/takahe-operator/tox.ini</div>
+<div class="truncatable"><div class="truncatable-content"><pre class="file-content">[tox]
+requires =
+    tox&gt;=4.2
+    tox-uv&gt;=1.0
+env_list =
+    static
+    lint
+    unit
+    scenario
+no_package = true
+skip_missing_interpreters = true
+
+[testenv]
+pass_env =
+    CHARM_BUILD_DIR
+    MODEL_SETTINGS
+    PYTHONPATH
+set_env =
+    PYTHONBREAKPOINT = pdb.set_trace
+    PYTHONPATH = {tox_root}/lib:{[vars]src_path}
+    PY_COLORS = 1
+
+[testenv:static]
+description = Run static type checks
+commands_pre =
+    uv pip compile pyproject.toml --extra=static --output-file={tox_root}/requirements-static.txt
+    uv pip sync {tox_root}/requirements-static.txt
+commands =
+    pyright {posargs}
+
+[testenv:lint]
+description = Check code against coding style standards
+commands_pre =
+    uv pip compile pyproject.toml --extra=lint --output-file={tox_root}/requirements-lint.txt
+    uv pip sync {tox_root}/requirements-lint.txt
+commands =
+    codespell {tox_root}
+    ruff {[vars]all_path}
+    ruff format {[vars]all_path}
+
+[testenv:unit]
+description = Run unit tests
+commands_pre =
+    uv pip compile pyproject.toml --extra=unit --output-file={tox_root}/requirements-unit.txt
+    uv pip sync {tox_root}/requirements-unit.txt
+commands =
+    coverage run --source={[vars]src_path} \
+      -m pytest \
+      --tb native \
+      -v \
+      -s \
+      {posargs} \
+      {[vars]tests_path}/unit
+    coverage report
+
+[testenv:format]
+description = Apply coding style standards to code
+commands_pre =
+    uv pip compile pyproject.toml --extra=format --output-file={tox_root}/requirements-format.txt
+    uv pip sync {tox_root}/requirements-format.txt
+commands =
+    ruff --fix {[vars]all_path}
+    ruff format {[vars]all_path}
+
+[testenv:integration]
+description = Run integration tests
+commands_pre =
+    uv pip compile pyproject.toml --extra=integration --output-file={tox_root}/requirements-integration.txt
+    uv pip sync {tox_root}/requirements-integration.txt
+commands =
+    pytest -v \
+      -s \
+      --tb native \
+      --log-cli-level=INFO \
+      {posargs} \
+      {[vars]tests_path}/integration
+
+[vars]
+src_path = {tox_root}/src
+tests_path = {tox_root}/tests
+all_path = {[vars]src_path} {[vars]tests_path}
+</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-49-51-118Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-49-51-118Z" class="timestamp-link"><time datetime="2026-03-20T23:49:51.118Z" data-timestamp="2026-03-20T23:49:51.118Z">2026-03-20T23:49:51.118Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>The file /home/ubuntu/takahe-operator/tox.ini has been updated successfully.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-49-54-872Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-49-54-872Z" class="timestamp-link"><time datetime="2026-03-20T23:49:54.872Z" data-timestamp="2026-03-20T23:49:54.872Z">2026-03-20T23:49:54.872Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Now let's run the unit tests.</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-49-55-401Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-49-55-401Z" class="timestamp-link"><time datetime="2026-03-20T23:49:55.401Z" data-timestamp="2026-03-20T23:49:55.401Z">2026-03-20T23:49:55.401Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_011kaRcEvqJesj6LjpE8TdcU">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Run unit tests</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; tox run -e unit 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-50-01-523Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-50-01-523Z" class="timestamp-link"><time datetime="2026-03-20T23:50:01.523Z" data-timestamp="2026-03-20T23:50:01.523Z">2026-03-20T23:50:01.523Z</time></a></div><div class="message-content"><div class="tool-result tool-error"><div class="truncatable"><div class="truncatable-content"><pre>Exit code 2
+unit: commands_pre[0]&gt; uv pip compile pyproject.toml --extra=unit --output-file=/home/ubuntu/takahe-operator/requirements-unit.txt
+Resolved 17 packages in 1.75s
+# This file was autogenerated by uv via the following command:
+#    uv pip compile pyproject.toml --extra=unit --output-file=/home/ubuntu/takahe-operator/requirements-unit.txt
+annotated-types==0.6.0
+    # via pydantic
+cosl==0.0.8
+    # via takahe-operator (pyproject.toml)
+coverage==7.4.3
+    # via takahe-operator (pyproject.toml)
+importlib-metadata==8.7.1
+    # via
+    #   opentelemetry-api
+    #   ops
+iniconfig==2.0.0
+    # via pytest
+opentelemetry-api==1.40.0
+    # via ops
+ops==2.23.2
+    # via
+    #   takahe-operator (pyproject.toml)
+    #   cosl
+    #   ops-scenario
+ops-scenario==6.0.1
+    # via takahe-operator (pyproject.toml)
+packaging==23.2
+    # via pytest
+pluggy==1.4.0
+    # via pytest
+pydantic==2.6.2
+    # via takahe-operator (pyproject.toml)
+pydantic-core==2.16.3
+    # via pydantic
+pytest==8.0.2
+    # via takahe-operator (pyproject.toml)
+pyyaml==6.0.1
+    # via
+    #   cosl
+    #   ops
+    #   ops-scenario
+typing-extensions==4.10.0
+    # via
+    #   cosl
+    #   opentelemetry-api
+    #   pydantic
+    #   pydantic-core
+websocket-client==1.7.0
+    # via ops
+zipp==3.23.0
+    # via importlib-metadata
+unit: commands_pre[1]&gt; uv pip sync /home/ubuntu/takahe-operator/requirements-unit.txt
+Using Python 3.12.3 environment at: .tox/unit
+Resolved 17 packages in 9ms
+Downloading pydantic-core (2.1MiB)
+ Downloaded pydantic-core
+Prepared 17 packages in 1.10s
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 17 packages in 592ms
+ + annotated-types==0.6.0
+ + cosl==0.0.8
+ + coverage==7.4.3
+ + importlib-metadata==8.7.1
+ + iniconfig==2.0.0
+ + opentelemetry-api==1.40.0
+ + ops==2.23.2
+ + ops-scenario==6.0.1
+ + packaging==23.2
+ + pluggy==1.4.0
+ + pydantic==2.6.2
+ + pydantic-core==2.16.3
+ + pytest==8.0.2
+ + pyyaml==6.0.1
+ + typing-extensions==4.10.0
+ + websocket-client==1.7.0
+ + zipp==3.23.0
+unit: commands[0]&gt; coverage run --source=/home/ubuntu/takahe-operator/src -m pytest --tb native -v -s /home/ubuntu/takahe-operator/tests/unit
+[1m============================= test session starts ==============================[0m
+platform linux -- Python 3.12.3, pytest-8.0.2, pluggy-1.4.0 -- /home/ubuntu/takahe-operator/.tox/unit/bin/python3
+cachedir: .tox/unit/.pytest_cache
+rootdir: /home/ubuntu/takahe-operator
+configfile: pyproject.toml
+[1mcollecting ... [0mcollected 0 items / 1 error
+
+==================================== ERRORS ====================================
+[31m[1m__________________ ERROR collecting tests/unit/test_charm.py ___________________[0m
+[31mImportError while importing test module &#x27;/home/ubuntu/takahe-operator/tests/unit/test_charm.py&#x27;.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+[1m[31m/usr/lib/python3.12/importlib/__init__.py[0m:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+[1m[31mtests/unit/test_charm.py[0m:5: in &lt;module&gt;
+    import scenario
+[1m[31m.tox/unit/lib/python3.12/site-packages/scenario/__init__.py[0m:4: in &lt;module&gt;
+    from scenario.context import ActionOutput, Context
+[1m[31m.tox/unit/lib/python3.12/site-packages/scenario/context.py[0m:13: in &lt;module&gt;
+    from scenario.runtime import Runtime
+[1m[31m.tox/unit/lib/python3.12/site-packages/scenario/runtime.py[0m:19: in &lt;module&gt;
+    from scenario.ops_main_mock import NoObserverError
+[1m[31m.tox/unit/lib/python3.12/site-packages/scenario/ops_main_mock.py[0m:17: in &lt;module&gt;
+    from ops.main import CHARM_STATE_FILE, _Dispatcher, _get_charm_dir, _get_event_args
+[1m[31mE   ImportError: cannot import name &#x27;_get_charm_dir&#x27; from &#x27;ops.main&#x27; (/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/ops/main.py)[0m[0m
+[36m[1m=========================== short test summary info ============================[0m
+[31mERROR[0m tests/unit/test_charm.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+[31m=============================== [31m[1m1 error[0m[31m in 1.07s[0m[31m ===============================[0m
+/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/coverage/control.py:887: CoverageWarning: No data was collected. (no-data-collected)
+  self._warn(&quot;No data was collected.&quot;, slug=&quot;no-data-collected&quot;)
+unit: exit 2 (2.32 seconds) /home/ubuntu/takahe-operator&gt; coverage run --source=/home/ubuntu/takahe-operator/src -m pytest --tb native -v -s /home/ubuntu/takahe-operator/tests/unit pid=4255
+  unit: FAIL code 2 (5.94=setup[0.03]+cmd[1.87,1.72,2.32] seconds)
+  evaluation failed :( (5.96 seconds)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-50-06-070Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-50-06-070Z" class="timestamp-link"><time datetime="2026-03-20T23:50:06.070Z" data-timestamp="2026-03-20T23:50:06.070Z">2026-03-20T23:50:06.070Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Version incompatibility — <code>ops-scenario==6.0.1</code> doesn't work with <code>ops==2.23.2</code>. The pinned versions in <code>pyproject.toml</code> are too old. Let me check and update them.</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-50-06-378Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-50-06-378Z" class="timestamp-link"><time datetime="2026-03-20T23:50:06.378Z" data-timestamp="2026-03-20T23:50:06.378Z">2026-03-20T23:50:06.378Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_015XDNoTUon2tSWBQBCFG9ZW"><div class="tool-header"><span class="tool-icon">⚙</span> Read</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;file_path&#34;: &#34;/home/ubuntu/takahe-operator/pyproject.toml&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-50-06-395Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-50-06-395Z" class="timestamp-link"><time datetime="2026-03-20T23:50:06.395Z" data-timestamp="2026-03-20T23:50:06.395Z">2026-03-20T23:50:06.395Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>     1→[project]
+     2→name = &quot;takahe-operator&quot;
+     3→version = &quot;0.1dev1&quot;
+     4→description = &quot;Charmed operator for the Takahē service, for use with Juju&quot;
+     5→readme = &quot;README.md&quot;
+     6→license = { file=&quot;LICENSE&quot; }
+     7→authors = [
+     8→    {name = &quot;Tony Meyer&quot;, email=&quot;tony@aotearoa.dev&quot;},
+     9→]
+    10→classifiers = [
+    11→  &quot;Development Status :: 2 - Pre-Alpha&quot;,
+    12→  &quot;Intended Audience :: System Administrators&quot;,
+    13→  &quot;License :: OSI Approved :: Apache Software License&quot;,
+    14→  &quot;Natural Language :: English&quot;,
+    15→  &quot;Operating System :: POSIX :: Linux&quot;,
+    16→  &quot;Programming Language :: Python :: 3&quot;,
+    17→  &quot;Topic :: Communications&quot;,
+    18→]
+    19→dependencies = [
+    20→  &quot;cosl&quot;,
+    21→  &quot;ops~=2.11&quot;,
+    22→  &quot;pydantic&quot;,
+    23→]
+    24→[project.optional-dependencies]
+    25→format = [
+    26→  &quot;ruff&quot;,
+    27→]
+    28→integration = [
+    29→  &quot;juju&quot;,
+    30→  &quot;pytest&quot;,
+    31→  &quot;pytest-operator&quot;,
+    32→]
+    33→lint = [
+    34→  &quot;codespell&quot;,
+    35→  &quot;ruff&quot;,
+    36→]
+    37→static = [
+    38→  &quot;pyright&quot;,
+    39→]
+    40→unit = [
+    41→  &quot;coverage[toml]&quot;,
+    42→  &quot;ops-scenario&quot;,
+    43→  &quot;pytest&quot;,
+    44→]
+    45→[project.urls]
+    46→&quot;Homepage&quot; = &quot;https://github.com/tonyadnrewmeyer/takahe-operator&quot;
+    47→&quot;Issues&quot; = &quot;https://github.com/tonyandrewmeyer/takahe-operator/issues&quot;
+    48→&quot;Repository&quot; = &quot;https://github.com/tonyandrewmeyer/takahe-operator&quot;
+    49→&quot;Takahē&quot; = &quot;https://jointakahe.org&quot;
+    50→
+    51→[tool.black]
+    52→line-length = 99
+    53→target-version = [&quot;py38&quot;]
+    54→
+    55→# Linting tools configuration
+    56→
+    57→[tool.ruff]
+    58→line-length = 99
+    59→target-version = &quot;py311&quot;
+    60→extend-exclude = [&quot;__pycache__&quot;, &quot;*.egg_info&quot;]
+    61→
+    62→[tool.ruff.lint]
+    63→select = [
+    64→    # Pyflakes
+    65→    &quot;F&quot;,
+    66→    # Pycodestyle
+    67→    &quot;E&quot;,
+    68→    &quot;W&quot;,
+    69→    # isort
+    70→    &quot;I001&quot;,
+    71→    # pep8-naming
+    72→    &quot;N&quot;,
+    73→    # flake8-builtins
+    74→    &quot;A&quot;,
+    75→    # pyflakes-docstrings
+    76→    &quot;D&quot;,
+    77→]
+    78→ignore = [
+    79→    &quot;E501&quot;,
+    80→    &quot;D107&quot;,
+    81→    &quot;D203&quot;,
+    82→    &quot;D204&quot;,
+    83→    &quot;D213&quot;,
+    84→    &quot;D215&quot;,
+    85→    &quot;D400&quot;,
+    86→    &quot;D404&quot;,
+    87→    &quot;D406&quot;,
+    88→    &quot;D407&quot;,
+    89→    &quot;D408&quot;,
+    90→    &quot;D409&quot;,
+    91→    &quot;D413&quot;,
+    92→]
+    93→per-file-ignores = {&quot;tests/*&quot; = [&quot;D100&quot;,&quot;D101&quot;,&quot;D102&quot;,&quot;D103&quot;,&quot;D104&quot;]}
+    94→
+    95→[tool.codespell]
+    96→skip = &quot;build,lib,venv,icon.svg,.tox,.git,.mypy_cache,.ruff_cache,.coverage&quot;
+    97→
+    98→[tool.pytest.ini_options]
+    99→minversion = &quot;6.0&quot;
+   100→log_cli_level = &quot;INFO&quot;
+   101→
+   102→# Formatting tools configuration
+   103→
+   104→[tool.coverage.run]
+   105→branch = true
+   106→
+   107→[tool.coverage.report]
+   108→show_missing = true
+   109→
+   110→[tool.pyright]
+   111→include = [
+   112→    &quot;src/*.py&quot;,
+   113→    &quot;tests/**.py&quot;,
+   114→]
+   115→pythonVersion = &quot;3.11&quot;
+   116→pythonPlatform = &quot;All&quot;
+   117→typeCheckingMode = &quot;strict&quot;
+   118→reportMissingTypeStubs = false
+   119→</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-50-11-534Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-50-11-534Z" class="timestamp-link"><time datetime="2026-03-20T23:50:11.534Z" data-timestamp="2026-03-20T23:50:11.534Z">2026-03-20T23:50:11.534Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>The <code>ops~=2.11</code> pin is too restrictive — it pulled ops 2.23 but ops-scenario 6.x needs a newer ops. Let me check what ops-scenario 6 expects.</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-50-12-972Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-50-12-972Z" class="timestamp-link"><time datetime="2026-03-20T23:50:12.972Z" data-timestamp="2026-03-20T23:50:12.972Z">2026-03-20T23:50:12.972Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Sa3XqViTjNDKBZ4DKpno5U">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check ops-scenario dependencies</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; uv pip show ops-scenario 2&gt;/dev/null || uvx pip show ops-scenario 2&gt;/dev/null; uv run --with ops-scenario python3 -c &#34;import importlib.metadata; print(importlib.metadata.requires(&#39;ops-scenario&#39;))&#34; 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-50-19-279Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-50-19-279Z" class="timestamp-link"><time datetime="2026-03-20T23:50:19.279Z" data-timestamp="2026-03-20T23:50:19.279Z">2026-03-20T23:50:19.279Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Using CPython 3.12.3 interpreter at: /usr/bin/python3
+Creating virtual environment at: .venv
+warning: No `requires-python` value found in the workspace. Defaulting to `&gt;=3.12`.
+Downloading pydantic-core (2.0MiB)
+ Downloaded pydantic-core
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 13 packages in 599ms
+Installed 8 packages in 0.97ms
+[&#x27;ops==2.23.2&#x27;, &#x27;PyYAML&gt;=6.0.1&#x27;]</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-50-28-365Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-50-28-365Z" class="timestamp-link"><time datetime="2026-03-20T23:50:28.365Z" data-timestamp="2026-03-20T23:50:28.365Z">2026-03-20T23:50:28.365Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_0185nQk4pkjXzjyXchKf5ArZ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Clean up temp venv</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">rm -rf .venv</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-50-28-533Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-50-28-533Z" class="timestamp-link"><time datetime="2026-03-20T23:50:28.533Z" data-timestamp="2026-03-20T23:50:28.533Z">2026-03-20T23:50:28.533Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>(Bash completed with no output)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-50-33-598Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-50-33-598Z" class="timestamp-link"><time datetime="2026-03-20T23:50:33.598Z" data-timestamp="2026-03-20T23:50:33.598Z">2026-03-20T23:50:33.598Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>So ops-scenario 6.0.1 requires ops==2.23.2 but that version of ops removed <code>_get_charm_dir</code>. This is a compatibility issue between the resolved versions. Let me check what the latest ops-scenario version is and what it needs.</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-50-34-520Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-50-34-520Z" class="timestamp-link"><time datetime="2026-03-20T23:50:34.520Z" data-timestamp="2026-03-20T23:50:34.520Z">2026-03-20T23:50:34.520Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_018cir1UnHZfTvYGnRLmfj9p">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check latest ops-scenario version</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; uv pip compile --no-deps - &lt;&lt;&lt; &#34;ops-scenario&#34; 2&gt;&amp;1 | head -5</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-50-34-583Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-50-34-583Z" class="timestamp-link"><time datetime="2026-03-20T23:50:34.583Z" data-timestamp="2026-03-20T23:50:34.583Z">2026-03-20T23:50:34.583Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Resolved 1 package in 1ms
+# This file was autogenerated by uv via the following command:
+#    uv pip compile --no-deps -
+ops-scenario==8.6.0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-50-39-708Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-50-39-708Z" class="timestamp-link"><time datetime="2026-03-20T23:50:39.708Z" data-timestamp="2026-03-20T23:50:39.708Z">2026-03-20T23:50:39.708Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Latest is 8.6.0. The API likely changed significantly. Let me check what ops version the latest scenario needs, and whether the scenario API changed (it went from v6 to v8).</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-50-40-774Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-50-40-774Z" class="timestamp-link"><time datetime="2026-03-20T23:50:40.774Z" data-timestamp="2026-03-20T23:50:40.774Z">2026-03-20T23:50:40.774Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01RBVNnGVgazBQdTgdgP537T">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check ops-scenario 8.x deps</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; uv run --with &#34;ops-scenario&gt;=8&#34; python3 -c &#34;import importlib.metadata; print(importlib.metadata.requires(&#39;ops-scenario&#39;)); print(importlib.metadata.version(&#39;ops-scenario&#39;)); print(importlib.metadata.version(&#39;ops&#39;))&#34; 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-50-42-145Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-50-42-145Z" class="timestamp-link"><time datetime="2026-03-20T23:50:42.145Z" data-timestamp="2026-03-20T23:50:42.145Z">2026-03-20T23:50:42.145Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Using CPython 3.12.3 interpreter at: /usr/bin/python3
+Creating virtual environment at: .venv
+warning: No `requires-python` value found in the workspace. Defaulting to `&gt;=3.12`.
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 13 packages in 568ms
+Installed 8 packages in 1ms
+[&#x27;ops==3.6.0&#x27;, &#x27;PyYAML&gt;=6.0.1&#x27;, &#x27;typing_extensions&gt;=4.9.0&#x27;]
+8.6.0
+3.6.0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-50-52-266Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-50-52-266Z" class="timestamp-link"><time datetime="2026-03-20T23:50:52.266Z" data-timestamp="2026-03-20T23:50:52.266Z">2026-03-20T23:50:52.266Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>ops-scenario 8.x needs ops 3.x. That's a significant jump. Let me check if the charm code needs changes for ops 3.x, and whether the scenario test API changed. Let me take a pragmatic approach — pin to compatible versions that work together.</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-50-57-423Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-50-57-423Z" class="timestamp-link"><time datetime="2026-03-20T23:50:57.423Z" data-timestamp="2026-03-20T23:50:57.423Z">2026-03-20T23:50:57.423Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01W4XuvY71MZhsVMQCBQnCrZ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Clean up temp venv</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">rm -rf .venv</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-50-57-588Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-50-57-588Z" class="timestamp-link"><time datetime="2026-03-20T23:50:57.588Z" data-timestamp="2026-03-20T23:50:57.588Z">2026-03-20T23:50:57.588Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>(Bash completed with no output)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-51-04-899Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-51-04-899Z" class="timestamp-link"><time datetime="2026-03-20T23:51:04.899Z" data-timestamp="2026-03-20T23:51:04.899Z">2026-03-20T23:51:04.899Z</time></a></div><div class="message-content">
+<div class="tool-use" data-tool-id="toolu_01NgFPU1WpEWuHUKQcVkEEuB"><div class="tool-header"><span class="tool-icon">⚙</span> Agent</div><div class="tool-description">Research ops 3.x migration changes</div><div class="truncatable"><div class="truncatable-content"><pre class="json">{
+  &#34;subagent_type&#34;: &#34;general-purpose&#34;,
+  &#34;prompt&#34;: &#34;Research what changed between ops 2.x and ops 3.x for Juju charm development (the Python `ops` library from Canonical). Also research what changed in ops-scenario between version 6 and version 8.\n\nFocus on:\n1. Breaking API changes in ops 3.x vs 2.x\n2. Any renamed/removed classes, methods, or imports\n3. Breaking changes in ops-scenario 8.x vs 6.x (Context API, State, etc.)\n4. Migration guides if they exist\n\nSearch the web and check https://github.com/canonical/operator and https://github.com/canonical/ops-scenario for changelogs, release notes, or migration docs. This is research only — do not write any code.&#34;
+}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-57-51-391Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-57-51-391Z" class="timestamp-link"><time datetime="2026-03-20T23:57:51.391Z" data-timestamp="2026-03-20T23:57:51.391Z">2026-03-20T23:57:51.391Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Good -- this confirms the project currently uses `ops==2.23.2` and `ops-scenario==6.0.1`. Now I have all the information needed. Let me compile a comprehensive research summary.
+
+---
+
+Here is the research summary covering both migration paths relevant to this project (currently on `ops==2.23.2` + `ops-scenario==6.0.1`).
+
+## 1. Ops 2.x to 3.x Breaking Changes
+
+The ops 3.0.0 release (July 2, 2025) was actually a **relatively minor major version bump**. The primary breaking change was:
+
+- **Python 3.10 minimum** -- drops support for Python 3.8 and Ubuntu 20.04. The release notes explicitly state it &quot;removes support for Python 3.8 and Ubuntu 20.04 but maintains compatibility with Ops 2 otherwise.&quot;
+- Users needing Python 3.8 can stay on ops 2.x, which continues to receive security and critical fixes.
+
+**Subsequent 3.x releases introduced additional breaking changes:**
+
+- **`JujuContext.machine_id` type changed from `int` to `str`** (ops 3.3.1 / 3.4.0, PR #2108)
+- **Testing context manager exception handling changed** (ops 3.4.0, PR #2117): when using `testing.Context()` as a context manager, exceptions are now properly wrapped in `UncaughtCharmError`. Tests that previously caught raw exceptions must now expect `UncaughtCharmError`.
+- **`testing.Context.charm_spec` deprecated** (ops 3.5.0+, PR #2219)
+- **Harness deprecated since ops 2.17** -- still available via `pip install ops[harness]` but no longer in the base install. The recommended replacement is `ops.testing` (the integrated Scenario framework).
+
+**Key feature additions in 2.20-2.23 (before 3.0) that are relevant:**
+
+- ops 2.17.0: `ops[testing]` extra introduced, Scenario integrated into `ops.testing` namespace. Harness formally deprecated.
+- ops 2.20.0: `State` components made less mutable (frozensets).
+- ops 2.23.0: Config/action/relation data schema as Python classes; `testing.State.from_context()` method added.
+
+## 2. ops-scenario 6.x to 7.x (now ops.testing) Breaking Changes
+
+The standalone `ops-scenario` package was **archived on April 10, 2025** and merged into `canonical/operator`. The package is now distributed as `ops[testing]` and imported from `ops.testing` instead of `scenario`.
+
+ops-scenario 7.0 (PR #183) was a massive breaking release. Here is the complete list from `UPGRADING.md`:
+
+### Import path change
+- **Before:** `import scenario` / `from scenario import ...`
+- **After:** `from ops import testing` / `import ops.testing`
+
+### Event specification (major change)
+- **Before:** `ctx.run(&#x27;start&#x27;, state)` or `ctx.run(Event(&#x27;relation-joined&#x27;, relation=r), state)`
+- **After:** `ctx.run(ctx.on.start(), state)` or `ctx.run(ctx.on.relation_joined(relation=r), state)`
+
+### State components use frozensets instead of lists
+- **Before:** `State(containers=[c1, c2], relations=[r1, r2])`
+- **After:** `State(containers={c1, c2}, relations={r1, r2})`
+- Access by name: `state.get_container(name)` instead of indexing
+
+### Action handling completely changed
+- **Removed:** `ctx.run_action()` method
+- **After:** Use `ctx.run(ctx.on.action(&quot;name&quot;, params={...}), state)`. Action failures raise `ActionFailed`. Results accessed via `ctx.action_results`, `ctx.action_logs`.
+
+### Context manager pattern changed
+- **Before:** `with ctx.manager(&quot;start&quot;, State()) as mgr: ... mgr.output`
+- **After:** `with ctx(ctx.on.start(), State()) as manager: ... out = manager.run()`
+
+### Keyword-only arguments enforced
+- **Before:** `Container(&#x27;foo&#x27;, True)` (positional)
+- **After:** `Container(&#x27;foo&#x27;, can_connect=True)` (keyword required)
+
+### Secret content structure simplified
+- **Before:** `Secret(id=&#x27;foo&#x27;, contents={0: {&#x27;cert&#x27;: &#x27;xxxx&#x27;}, 1: {...}})`
+- **After:** `Secret(tracked_content={&#x27;password&#x27;: &#x27;1234&#x27;}, latest_content={&#x27;password&#x27;: &#x27;admin&#x27;})`
+
+### Renamed attributes
+| Before (6.x) | After (7.x / ops.testing) |
+|---|---|
+| `State.storage` | `State.storages` |
+| `State.stored_state` | `State.stored_states` |
+| `Container.exec_mock` | `Container.execs` |
+| `Container.service_status` | `Container.service_statuses` |
+| `ExecOutput` | `Exec` |
+
+### Network binding names
+- **Before:** `State(networks={&quot;foo&quot;: Network.default()})`
+- **After:** `State(networks={Network.default(&quot;foo&quot;)})`
+
+### Deferred events
+- **Before:** `scenario.deferred(&#x27;start&#x27;, handler=MyCharm._on_start)`
+- **After:** `ctx.on.start().deferred(handler=MyCharm._on_start)`
+
+### Removed APIs
+- `Context.clear()`, `Context.cleanup()`, `Context.output_state`
+- `State.jsonpatch_delta()`, `State.sort_patch()`
+- `.copy()` and `.replace()` on state classes (use `dataclasses.replace()` instead)
+- Convenience methods: `with_can_connect()`, `with_leadership()`, `with_unit_status()`
+- `scenario.sequences` module (use external `catan` package)
+- `Secret.granted` attribute
+- `Event` class made private
+
+### Secret ownership string change
+- **Before:** `owner=&#x27;application&#x27;`
+- **After:** `owner=&#x27;app&#x27;`
+
+### Custom events
+- No longer supported directly; trigger the underlying Juju event instead.
+
+## 3. Version Mapping
+
+The ops-scenario version numbering was aligned when integrated:
+- **ops-scenario 6.x** = standalone package, works with ops ~2.12-2.16
+- **ops-scenario 7.x** = standalone package (briefly), works with ops 2.17+; also exposed as `ops.testing` starting from ops 2.17
+- **ops 3.x** ships with scenario ~7.22+ as `ops.testing` built-in
+
+## 4. Key Files and Sources
+
+- Operator repo: https://github.com/canonical/operator
+- ops-scenario repo (archived): https://github.com/canonical/ops-scenario
+- ops-scenario 7.0 PR with full breaking changes: https://github.com/canonical/ops-scenario/pull/183
+- UPGRADING.md (6.x to 7.x migration guide): https://github.com/canonical/ops-scenario/blob/main/UPGRADING.md
+- ops.testing API reference (latest): https://documentation.ubuntu.com/ops/latest/reference/ops-testing/
+- ops.testing API reference (2.x): https://documentation.ubuntu.com/ops/2.x/reference/ops-testing/
+- ops CHANGES.md: https://github.com/canonical/operator/blob/main/CHANGES.md
+
+## 5. Impact on This Project
+
+The project at `/home/ubuntu/takahe-operator` currently pins `ops==2.23.2` and `ops-scenario==6.0.1` (in `requirements-unit.txt`). Upgrading to ops 3.x would require:
+
+1. Ensuring Python &gt;= 3.10
+2. Replacing `ops-scenario` dependency with `ops[testing]`
+3. Changing imports from `import scenario` / `from scenario import ...` to `from ops import testing`
+4. Applying all the scenario 6.x-to-7.x migration changes listed above (event specification via `ctx.on`, frozensets, keyword args, renamed attributes, etc.)</pre><pre>agentId: a98e541fff0e743c3 (use SendMessage with to: &#x27;a98e541fff0e743c3&#x27; to continue this agent)
+&lt;usage&gt;total_tokens: 36821
+tool_uses: 42
+duration_ms: 406491&lt;/usage&gt;</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-58-39-825Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-58-39-825Z" class="timestamp-link"><time datetime="2026-03-20T23:58:39.825Z" data-timestamp="2026-03-20T23:58:39.825Z">2026-03-20T23:58:39.825Z</time></a></div><div class="message-content">
+<div class="thinking"><div class="thinking-label">Thinking</div><p>This is a significant migration. The ops-scenario API changed dramatically between 6.x and 7.x (now integrated into ops.testing). Let me summarize the key changes and then update the code.</p>
+<p>The main changes needed:
+1. Update <code>pyproject.toml</code>: change <code>ops~=2.11</code> to <code>ops&gt;=3.0</code> and <code>ops-scenario</code> to <code>ops[testing]</code>
+2. Update test imports: <code>import scenario</code> → <code>from ops import testing</code>
+3. Update test API:
+   - <code>scenario.Context</code> → <code>testing.Context</code>
+   - <code>scenario.State</code> → <code>testing.State</code>
+   - <code>scenario.PeerRelation</code> → <code>testing.PeerRelation</code>
+   - <code>scenario.Container</code> → <code>testing.Container</code>
+   - <code>scenario.Secret</code> → <code>testing.Secret</code>
+   - <code>scenario.Storage</code> → <code>testing.Storage</code>
+   - <code>scenario.Relation</code> → <code>testing.Relation</code>
+   - <code>scenario.Action</code> → removed, use <code>ctx.on.action()</code> instead
+   - <code>scenario.ExecOutput</code> → <code>testing.Exec</code>
+   - <code>ctx.run_action()</code> → <code>ctx.run(ctx.on.action_name())</code>
+   - <code>ctx.run('start', state)</code> → <code>ctx.run()</code> with the state passed differently
+   - Event handlers now use <code>ctx.on</code> methods like <code>ctx.on.relation_created(relation)</code>, <code>ctx.on.pebble_ready(container)</code>, and <code>ctx.on.secret_changed(secret)</code> instead of accessing event properties directly
+   - State collections are now frozensets instead of lists
+   - Container exec mocks are now passed as <code>execs</code> parameter instead of <code>exec_mock</code>
+   - Secret initialization changed to use <code>tracked_content</code> and <code>latest_content</code> parameters instead of positional ID and revision dict
+   - Singular properties like <code>service_status</code> and <code>storage</code> are now plural (<code>service_statuses</code>, <code>storages</code>)
+   - Action results are accessed through <code>ctx.action_results</code> or by catching <code>ActionFailed</code> exceptions instead of checking <code>out.success</code> and <code>out.results</code></p>
+<p>I need to carefully review the test suite to apply all these changes consistently. Actually, I'm reconsidering whether to fully migrate to ops 3.x or find a compatible ops 2.x version with ops-scenario. The constraint is that ops-scenario 6.0.1 requires ops ~2.12-2, but the current dependency resolves to 2.23.2 which breaks compatibility.</p>
+<p>I think committing to the full ops 3.x migration with ops.testing is the cleaner path forward. For pyproject.toml, I'll bump ops to 3.0 or higher and swap ops-scenario for ops[testing]. The charm code itself already has the three critical fixes, so I just need to ensure the test infrastructure is properly updated.</p>
+<p>The real work is rewriting the unit tests. The Context API has shifted from scenario to ops.testing, and I need to understand how metadata loading works now—it looks like Context might automatically read from charmcraft.yaml rather than requiring explicit configuration. Let me verify that assumption before proceeding with the test rewrites.</p>
+<p>Now I'm mapping out the specific API changes I need to handle: Secret objects have a different constructor signature using tracked_content and latest_content, the exec mocking pattern has changed from exec_mock to execs with Exec instead of ExecOutput, event triggering uses ctx.on.start() instead of string names, and action invocation follows a similar pattern through ctx.on. Let me write out the full updated test file with these transformations in mind. I need to finish checking the container service status mapping, then verify the unit status and history fields against the actual ops.testing module rather than guessing. Let me just start making the changes and run tests iteratively to see what works. For secrets specifically, I'm looking at how the old API used a nested dictionary structure with relation IDs as keys, whereas the new API separates tracked and latest content into distinct parameters. I'm seeing how the action testing API has changed—instead of capturing the result object, I'm now calling <code>ctx.run()</code> directly and checking <code>ctx.action_results</code> for the output. For failed actions, the new pattern uses <code>pytest.raises(ActionFailed)</code> to handle exceptions rather than checking a success flag.</p>
+<p>Now I'm working through the other API changes: <code>out.deferred</code> still exists, but for containers and storage I need to use getter methods like <code>out.get_container()</code> and <code>out.get_storage()</code> instead of accessing them as list indices. Let me verify the exact API for accessing storage objects in the new testing framework.</p>
+<p>For secrets, the structure has changed too—instead of accessing <code>contents</code> directly, I'll need to check if it's <code>tracked_content</code> or <code>latest_content</code>. Rather than trying to get all these details right from memory, I should just install ops 3.x and run the tests iteratively to see what actually works.</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-58-39-861Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-58-39-861Z" class="timestamp-link"><time datetime="2026-03-20T23:58:39.861Z" data-timestamp="2026-03-20T23:58:39.861Z">2026-03-20T23:58:39.861Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Significant API changes between ops-scenario 6.x and the current ops 3.x (which integrates scenario as <code>ops.testing</code>). Let me update everything — <code>pyproject.toml</code>, the charm code, and the tests.</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-58-40-543Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-58-40-543Z" class="timestamp-link"><time datetime="2026-03-20T23:58:40.543Z" data-timestamp="2026-03-20T23:58:40.543Z">2026-03-20T23:58:40.543Z</time></a></div><div class="message-content"><div class="file-tool edit-tool" data-tool-id="toolu_01KKEtbcdeFvGAgo6AYcwjpS">
+<div class="file-tool-header edit-header"><span class="file-tool-icon">✏️</span> Edit <span class="file-tool-path">pyproject.toml</span></div>
+<div class="file-tool-fullpath">/home/ubuntu/takahe-operator/pyproject.toml</div>
+<div class="truncatable"><div class="truncatable-content">
+<div class="edit-section edit-old"><div class="edit-label">−</div><pre class="edit-content">dependencies = [
+  &#34;cosl&#34;,
+  &#34;ops~=2.11&#34;,
+  &#34;pydantic&#34;,
+]</pre></div>
+<div class="edit-section edit-new"><div class="edit-label">+</div><pre class="edit-content">dependencies = [
+  &#34;cosl&#34;,
+  &#34;ops&gt;=3.0&#34;,
+  &#34;pydantic&#34;,
+]</pre></div>
+</div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-58-40-590Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-58-40-590Z" class="timestamp-link"><time datetime="2026-03-20T23:58:40.590Z" data-timestamp="2026-03-20T23:58:40.590Z">2026-03-20T23:58:40.590Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>The file /home/ubuntu/takahe-operator/pyproject.toml has been updated successfully.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-58-44-595Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-58-44-595Z" class="timestamp-link"><time datetime="2026-03-20T23:58:44.595Z" data-timestamp="2026-03-20T23:58:44.595Z">2026-03-20T23:58:44.595Z</time></a></div><div class="message-content"><div class="file-tool edit-tool" data-tool-id="toolu_01FLUJFYyETuTwEuTxF9XvgS">
+<div class="file-tool-header edit-header"><span class="file-tool-icon">✏️</span> Edit <span class="file-tool-path">pyproject.toml</span></div>
+<div class="file-tool-fullpath">/home/ubuntu/takahe-operator/pyproject.toml</div>
+<div class="truncatable"><div class="truncatable-content">
+<div class="edit-section edit-old"><div class="edit-label">−</div><pre class="edit-content">unit = [
+  &#34;coverage[toml]&#34;,
+  &#34;ops-scenario&#34;,
+  &#34;pytest&#34;,
+]</pre></div>
+<div class="edit-section edit-new"><div class="edit-label">+</div><pre class="edit-content">unit = [
+  &#34;coverage[toml]&#34;,
+  &#34;ops[testing]&#34;,
+  &#34;pytest&#34;,
+]</pre></div>
+</div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-58-44-636Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-58-44-636Z" class="timestamp-link"><time datetime="2026-03-20T23:58:44.636Z" data-timestamp="2026-03-20T23:58:44.636Z">2026-03-20T23:58:44.636Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>The file /home/ubuntu/takahe-operator/pyproject.toml has been updated successfully.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-58-50-101Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-58-50-101Z" class="timestamp-link"><time datetime="2026-03-20T23:58:50.101Z" data-timestamp="2026-03-20T23:58:50.101Z">2026-03-20T23:58:50.101Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Now let me install to check the actual <code>ops.testing</code> API before rewriting tests.</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-58-56-710Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-58-56-710Z" class="timestamp-link"><time datetime="2026-03-20T23:58:56.710Z" data-timestamp="2026-03-20T23:58:56.710Z">2026-03-20T23:58:56.710Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01F1k6Hx8n7wzRJG7Ab5XPQ7">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Install ops 3.x to check API</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; uv venv /tmp/ops-check &amp;&amp; uv pip install --python /tmp/ops-check/bin/python &#34;ops&gt;=3.0&#34; &#34;ops[testing]&#34; 2&gt;&amp;1 | tail -3</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-58-56-832Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-58-56-832Z" class="timestamp-link"><time datetime="2026-03-20T23:58:56.832Z" data-timestamp="2026-03-20T23:58:56.832Z">2026-03-20T23:58:56.832Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Using CPython 3.12.3 interpreter at: /usr/bin/python3
+Creating virtual environment at: /tmp/ops-check
+Activate with: source /tmp/ops-check/bin/activate
+ + typing-extensions==4.15.0
+ + websocket-client==1.9.0
+ + zipp==3.23.0</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-59-07-568Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-59-07-568Z" class="timestamp-link"><time datetime="2026-03-20T23:59:07.568Z" data-timestamp="2026-03-20T23:59:07.568Z">2026-03-20T23:59:07.568Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01JeYj9av8Uhc77hfCD8iXf7">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">List ops.testing public API</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;from ops import testing; print([x for x in dir(testing) if not x.startswith(&#39;_&#39;)])&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-59-07-866Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-59-07-866Z" class="timestamp-link"><time datetime="2026-03-20T23:59:07.866Z" data-timestamp="2026-03-20T23:59:07.866Z">2026-03-20T23:59:07.866Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>[&#x27;ActionFailed&#x27;, &#x27;ActionOutput&#x27;, &#x27;ActiveStatus&#x27;, &#x27;Address&#x27;, &#x27;AnyJson&#x27;, &#x27;AppUnitOrName&#x27;, &#x27;BindAddress&#x27;, &#x27;BlockedStatus&#x27;, &#x27;CharmBase&#x27;, &#x27;CharmEvents&#x27;, &#x27;CharmMeta&#x27;, &#x27;CharmType&#x27;, &#x27;CheckInfo&#x27;, &#x27;CloudCredential&#x27;, &#x27;CloudSpec&#x27;, &#x27;Container&#x27;, &#x27;Context&#x27;, &#x27;DeferredEvent&#x27;, &#x27;ErrorStatus&#x27;, &#x27;Exec&#x27;, &#x27;ExecArgs&#x27;, &#x27;ExecHandler&#x27;, &#x27;ExecProcess&#x27;, &#x27;ExecResult&#x27;, &#x27;Harness&#x27;, &#x27;ICMPPort&#x27;, &#x27;JujuLogLine&#x27;, &#x27;MaintenanceStatus&#x27;, &#x27;Manager&#x27;, &#x27;Model&#x27;, &#x27;Mount&#x27;, &#x27;Network&#x27;, &#x27;Notice&#x27;, &#x27;PeerRelation&#x27;, &#x27;Port&#x27;, &#x27;RawDataBagContents&#x27;, &#x27;RawSecretRevisionContents&#x27;, &#x27;ReadableBuffer&#x27;, &#x27;Relation&#x27;, &#x27;RelationBase&#x27;, &#x27;RelationNotFoundError&#x27;, &#x27;RelationRole&#x27;, &#x27;Resource&#x27;, &#x27;Secret&#x27;, &#x27;State&#x27;, &#x27;Storage&#x27;, &#x27;StoredState&#x27;, &#x27;SubordinateRelation&#x27;, &#x27;TCPPort&#x27;, &#x27;UDPPort&#x27;, &#x27;UnitID&#x27;, &#x27;UnknownStatus&#x27;, &#x27;WaitingStatus&#x27;, &#x27;YAMLStringOrFile&#x27;, &#x27;annotations&#x27;, &#x27;charm&#x27;, &#x27;errors&#x27;, &#x27;framework&#x27;, &#x27;layer_from_rockcraft&#x27;, &#x27;model&#x27;, &#x27;pebble&#x27;, &#x27;storage&#x27;]</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-59-13-865Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-59-13-865Z" class="timestamp-link"><time datetime="2026-03-20T23:59:13.865Z" data-timestamp="2026-03-20T23:59:13.865Z">2026-03-20T23:59:13.865Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01J8Y6nDMYZVhkgrDjehAshD">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check key constructor signatures</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops.testing import Context, Secret, State, Container, Exec
+import inspect
+
+# Context constructor
+sig = inspect.signature(Context.__init__)
+print(&#39;Context.__init__:&#39;, sig)
+print()
+
+# Secret constructor
+sig = inspect.signature(Secret.__init__)
+print(&#39;Secret.__init__:&#39;, sig)
+print()
+
+# State constructor
+sig = inspect.signature(State.__init__)
+print(&#39;State.__init__:&#39;, sig)
+print()
+
+# Container constructor
+sig = inspect.signature(Container.__init__)
+print(&#39;Container.__init__:&#39;, sig)
+print()
+
+# Exec constructor
+sig = inspect.signature(Exec.__init__)
+print(&#39;Exec.__init__:&#39;, sig)
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-59-14-038Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-59-14-038Z" class="timestamp-link"><time datetime="2026-03-20T23:59:14.038Z" data-timestamp="2026-03-20T23:59:14.038Z">2026-03-20T23:59:14.038Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Context.__init__: (self, charm_type: &#x27;type[CharmType]&#x27;, meta: &#x27;dict[str, Any] | None&#x27; = None, *, actions: &#x27;dict[str, Any] | None&#x27; = None, config: &#x27;dict[str, Any] | None&#x27; = None, charm_root: &#x27;str | pathlib.Path | None&#x27; = None, juju_version: &#x27;str&#x27; = &#x27;3.6.14&#x27;, capture_deferred_events: &#x27;bool&#x27; = False, capture_framework_events: &#x27;bool&#x27; = False, app_name: &#x27;str | None&#x27; = None, unit_id: &#x27;int | None&#x27; = 0, machine_id: &#x27;str | None&#x27; = None, availability_zone: &#x27;str | None&#x27; = None, principal_unit: &#x27;str | None&#x27; = None, app_trusted: &#x27;bool&#x27; = False)
+
+Secret.__init__: (self, tracked_content: &#x27;RawSecretRevisionContents&#x27;, *, latest_content: &#x27;RawSecretRevisionContents | None&#x27; = None, id: &#x27;str&#x27; = &lt;factory&gt;, owner: &quot;Literal[&#x27;unit&#x27;, &#x27;app&#x27;, None]&quot; = None, remote_grants: &#x27;Mapping[int, set[str]]&#x27; = &lt;factory&gt;, label: &#x27;str | None&#x27; = None, description: &#x27;str | None&#x27; = None, expire: &#x27;datetime.datetime | None&#x27; = None, rotate: &#x27;SecretRotate | None&#x27; = None, _tracked_revision: &#x27;int&#x27; = 1, _latest_revision: &#x27;int&#x27; = 1) -&gt; None
+
+State.__init__: (self, *, config: &#x27;dict[str, str | int | float | bool]&#x27; = &lt;factory&gt;, relations: &#x27;Iterable[RelationBase]&#x27; = &lt;factory&gt;, networks: &#x27;Iterable[Network]&#x27; = &lt;factory&gt;, containers: &#x27;Iterable[Container]&#x27; = &lt;factory&gt;, storages: &#x27;Iterable[Storage]&#x27; = &lt;factory&gt;, opened_ports: &#x27;Iterable[Port]&#x27; = &lt;factory&gt;, leader: &#x27;bool&#x27; = False, model: &#x27;Model&#x27; = &lt;factory&gt;, secrets: &#x27;Iterable[Secret]&#x27; = &lt;factory&gt;, resources: &#x27;Iterable[Resource]&#x27; = &lt;factory&gt;, planned_units: &#x27;int&#x27; = 1, deferred: &#x27;Sequence[DeferredEvent]&#x27; = &lt;factory&gt;, stored_states: &#x27;Iterable[StoredState]&#x27; = &lt;factory&gt;, app_status: &#x27;_EntityStatus&#x27; = &lt;factory&gt;, unit_status: &#x27;_EntityStatus&#x27; = &lt;factory&gt;, workload_version: &#x27;str&#x27; = &#x27;&#x27;) -&gt; None
+
+Container.__init__: (self, name: &#x27;str&#x27;, *, can_connect: &#x27;bool&#x27; = False, _base_plan: &#x27;Mapping[str, Any]&#x27; = &lt;factory&gt;, layers: &#x27;Mapping[str, pebble.Layer]&#x27; = &lt;factory&gt;, service_statuses: &#x27;Mapping[str, pebble.ServiceStatus]&#x27; = &lt;factory&gt;, mounts: &#x27;Mapping[str, Mount]&#x27; = &lt;factory&gt;, execs: &#x27;Iterable[Exec]&#x27; = frozenset(), notices: &#x27;Sequence[Notice]&#x27; = &lt;factory&gt;, check_infos: &#x27;Iterable[CheckInfo]&#x27; = frozenset()) -&gt; None
+
+Exec.__init__: (self, command_prefix: &#x27;Sequence[str]&#x27;, *, return_code: &#x27;int&#x27; = 0, stdout: &#x27;str&#x27; = &#x27;&#x27;, stderr: &#x27;str&#x27; = &#x27;&#x27;, _change_id: &#x27;int&#x27; = &lt;factory&gt;) -&gt; None</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-59-25-407Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-59-25-407Z" class="timestamp-link"><time datetime="2026-03-20T23:59:25.407Z" data-timestamp="2026-03-20T23:59:25.407Z">2026-03-20T23:59:25.407Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Y4drfQsrSrQGxNRrhGLRGG">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check Context run and action APIs</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops.testing import Context, State, ActionFailed
+import inspect
+
+# Check Context.run signature
+sig = inspect.signature(Context.run)
+print(&#39;Context.run:&#39;, sig)
+print()
+
+# Check if run_action exists
+print(&#39;has run_action:&#39;, hasattr(Context, &#39;run_action&#39;))
+print()
+
+# Check Context.on
+print(&#39;has on:&#39;, hasattr(Context, &#39;on&#39;))
+print()
+
+# Check action_results
+print(&#39;has action_results:&#39;, hasattr(Context, &#39;action_results&#39;))
+print()
+
+# Check unit_status_history
+print(&#39;has unit_status_history:&#39;, hasattr(Context, &#39;unit_status_history&#39;))
+print()
+
+# ActionFailed
+sig = inspect.signature(ActionFailed.__init__)
+print(&#39;ActionFailed.__init__:&#39;, sig)
+print(&#39;ActionFailed attrs:&#39;, [x for x in dir(ActionFailed) if not x.startswith(&#39;_&#39;)])
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-59-25-579Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-59-25-579Z" class="timestamp-link"><time datetime="2026-03-20T23:59:25.579Z" data-timestamp="2026-03-20T23:59:25.579Z">2026-03-20T23:59:25.579Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Context.run: (self, event: &#x27;_Event&#x27;, state: &#x27;State&#x27;) -&gt; &#x27;State&#x27;
+
+has run_action: True
+
+has on: False
+
+has action_results: False
+
+has unit_status_history: False
+
+ActionFailed.__init__: (self, message: &#x27;str&#x27;, output: &#x27;ActionOutput | None&#x27; = None, *, state: &#x27;State | None&#x27; = None)
+ActionFailed attrs: [&#x27;add_note&#x27;, &#x27;args&#x27;, &#x27;with_traceback&#x27;]</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-59-32-614Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-59-32-614Z" class="timestamp-link"><time datetime="2026-03-20T23:59:32.614Z" data-timestamp="2026-03-20T23:59:32.614Z">2026-03-20T23:59:32.614Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Lb93CgKKwcyHiCnpRBqRTe">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check action and event APIs</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops.testing import Context, State, ActionOutput
+import inspect
+
+# Check run_action signature
+sig = inspect.signature(Context.run_action)
+print(&#39;Context.run_action:&#39;, sig)
+print()
+
+# ActionOutput
+sig = inspect.signature(ActionOutput.__init__)
+print(&#39;ActionOutput.__init__:&#39;, sig)
+print(&#39;ActionOutput attrs:&#39;, [x for x in dir(ActionOutput) if not x.startswith(&#39;_&#39;)])
+print()
+
+# How to create events
+# Check _Event
+from ops import testing
+print([x for x in dir(testing) if &#39;event&#39; in x.lower() or &#39;Event&#39; in x])
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-59-32-793Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-59-32-793Z" class="timestamp-link"><time datetime="2026-03-20T23:59:32.793Z" data-timestamp="2026-03-20T23:59:32.793Z">2026-03-20T23:59:32.793Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Context.run_action: (self, action: &#x27;str&#x27;, state: &#x27;State&#x27;)
+
+ActionOutput.__init__: (self, logs: &#x27;list[str]&#x27;, results: &#x27;dict[str, Any]&#x27;) -&gt; None
+ActionOutput attrs: []
+
+[&#x27;CharmEvents&#x27;, &#x27;DeferredEvent&#x27;]</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-59-40-835Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-59-40-835Z" class="timestamp-link"><time datetime="2026-03-20T23:59:40.835Z" data-timestamp="2026-03-20T23:59:40.835Z">2026-03-20T23:59:40.835Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_012FCgKLEYjkD7MyL6NTPJoN">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check event creation API</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops import testing
+import inspect
+
+# Check how events work - Context.on
+ctx_class = testing.Context
+# Look at _Event or how to specify events
+print(&#39;_Event&#39; in dir(testing))
+
+# Check if there&#39;s a way to get events
+from ops.testing.framework import _Event
+sig = inspect.signature(_Event.__init__)
+print(&#39;_Event.__init__:&#39;, sig)
+print()
+
+# Check PeerRelation for event methods
+pr = testing.PeerRelation(&#39;test&#39;, &#39;test-peers&#39;)
+print(&#39;PeerRelation event attrs:&#39;, [x for x in dir(pr) if &#39;event&#39; in x.lower()])
+print()
+
+# Check Container for event methods
+c = testing.Container(&#39;test&#39;)
+print(&#39;Container event attrs:&#39;, [x for x in dir(c) if &#39;event&#39; in x.lower()])
+print()
+
+# Check Secret for event methods
+s = testing.Secret({&#39;key&#39;: &#39;val&#39;})
+print(&#39;Secret event attrs:&#39;, [x for x in dir(s) if &#39;event&#39; in x.lower()])
+print()
+
+# Try the old way
+print(&#39;State attrs:&#39;, [x for x in dir(testing.State) if not x.startswith(&#39;_&#39;)])
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-59-41-008Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-59-41-008Z" class="timestamp-link"><time datetime="2026-03-20T23:59:41.008Z" data-timestamp="2026-03-20T23:59:41.008Z">2026-03-20T23:59:41.008Z</time></a></div><div class="message-content"><div class="tool-result tool-error"><div class="truncatable"><div class="truncatable-content"><pre>Exit code 1
+Traceback (most recent call last):
+  File &quot;&lt;string&gt;&quot;, line 11, in &lt;module&gt;
+ModuleNotFoundError: No module named &#x27;ops.testing.framework&#x27;; &#x27;ops.testing&#x27; is not a package
+False</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-20T23-59-59-469Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-20T23-59-59-469Z" class="timestamp-link"><time datetime="2026-03-20T23:59:59.469Z" data-timestamp="2026-03-20T23:59:59.469Z">2026-03-20T23:59:59.469Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_018jvwkApzU8wABbFHTLS7M6">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check event and context API details</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops import testing
+
+# Check PeerRelation for event methods
+pr = testing.PeerRelation(&#39;test&#39;, &#39;test-peers&#39;)
+print(&#39;PeerRelation event attrs:&#39;, [x for x in dir(pr) if &#39;event&#39; in x.lower() or &#39;created&#39; in x.lower() or &#39;changed&#39; in x.lower()])
+
+# Check Container for event methods
+c = testing.Container(&#39;test&#39;)
+print(&#39;Container event attrs:&#39;, [x for x in dir(c) if &#39;event&#39; in x.lower() or &#39;ready&#39; in x.lower()])
+
+# Check Secret for event methods
+s = testing.Secret({&#39;key&#39;: &#39;val&#39;})
+print(&#39;Secret event attrs:&#39;, [x for x in dir(s) if &#39;event&#39; in x.lower() or &#39;changed&#39; in x.lower()])
+
+# Try running with string event name
+ctx = testing.Context(testing.CharmBase)
+print()
+print(&#39;Context methods:&#39;, [x for x in dir(ctx) if not x.startswith(&#39;_&#39;) and callable(getattr(ctx, x))])
+print()
+print(&#39;Context props:&#39;, [x for x in dir(ctx) if not x.startswith(&#39;_&#39;) and not callable(getattr(ctx, x))])
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-20T23-59-59-648Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-20T23-59-59-648Z" class="timestamp-link"><time datetime="2026-03-20T23:59:59.648Z" data-timestamp="2026-03-20T23:59:59.648Z">2026-03-20T23:59:59.648Z</time></a></div><div class="message-content"><div class="tool-result tool-error"><div class="truncatable"><div class="truncatable-content"><pre>Exit code 1
+Traceback (most recent call last):
+  File &quot;/tmp/ops-check/lib/python3.12/site-packages/scenario/context.py&quot;, line 683, in __init__
+    spec: _CharmSpec[CharmType] = _CharmSpec.autoload(charm_type)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/tmp/ops-check/lib/python3.12/site-packages/scenario/state.py&quot;, line 1924, in autoload
+    raise MetadataNotFoundError(
+scenario.errors.MetadataNotFoundError: invalid charm root PosixPath(&#x27;/tmp/ops-check/lib/python3.12/site-packages&#x27;); expected to contain at least a `charmcraft.yaml` file (or a `metadata.yaml` file if it&#x27;s an old charm).
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File &quot;&lt;string&gt;&quot;, line 17, in &lt;module&gt;
+  File &quot;/tmp/ops-check/lib/python3.12/site-packages/scenario/context.py&quot;, line 685, in __init__
+    raise ContextSetupError(
+scenario.errors.ContextSetupError: Cannot setup scenario with `charm_type`=&lt;class &#x27;ops.charm.CharmBase&#x27;&gt;. Did you forget to pass `meta` to this Context?
+PeerRelation event attrs: []
+Container event attrs: []
+Secret event attrs: []</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-00-04-293Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-00-04-293Z" class="timestamp-link"><time datetime="2026-03-21T00:00:04.293Z" data-timestamp="2026-03-21T00:00:04.293Z">2026-03-21T00:00:04.293Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01YQSGq1JcPvyKpJ4zNaWXSZ">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check Context API with valid meta</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops import testing
+ctx = testing.Context(testing.CharmBase, meta={&#39;name&#39;: &#39;test&#39;})
+print(&#39;Context methods:&#39;, [x for x in dir(ctx) if not x.startswith(&#39;_&#39;) and callable(getattr(ctx, x))])
+print(&#39;Context props:&#39;, [x for x in dir(ctx) if not x.startswith(&#39;_&#39;) and not callable(getattr(ctx, x))])
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-00-04-478Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-00-04-478Z" class="timestamp-link"><time datetime="2026-03-21T00:00:04.478Z" data-timestamp="2026-03-21T00:00:04.478Z">2026-03-21T00:00:04.478Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Context methods: [&#x27;run&#x27;, &#x27;run_action&#x27;]
+Context props: [&#x27;action_logs&#x27;, &#x27;action_results&#x27;, &#x27;app_name&#x27;, &#x27;app_status_history&#x27;, &#x27;app_trusted&#x27;, &#x27;capture_deferred_events&#x27;, &#x27;capture_framework_events&#x27;, &#x27;charm_root&#x27;, &#x27;charm_spec&#x27;, &#x27;emitted_events&#x27;, &#x27;exec_history&#x27;, &#x27;juju_log&#x27;, &#x27;juju_version&#x27;, &#x27;on&#x27;, &#x27;removed_secret_revisions&#x27;, &#x27;requested_storages&#x27;, &#x27;trace_data&#x27;, &#x27;unit_id&#x27;, &#x27;unit_status_history&#x27;, &#x27;workload_version_history&#x27;]</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-00-16-795Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-00-16-795Z" class="timestamp-link"><time datetime="2026-03-21T00:00:16.795Z" data-timestamp="2026-03-21T00:00:16.795Z">2026-03-21T00:00:16.795Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01KUEeiFD3WDV742thvtszJG">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check ctx.on event creation API</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops import testing
+ctx = testing.Context(testing.CharmBase, meta={&#39;name&#39;: &#39;test&#39;, &#39;peers&#39;: {&#39;test-peer&#39;: {&#39;interface&#39;: &#39;test-peers&#39;}}})
+print(&#39;on type:&#39;, type(ctx.on))
+print(&#39;on attrs:&#39;, [x for x in dir(ctx.on) if not x.startswith(&#39;_&#39;)])
+print()
+# Try creating an event
+e = ctx.on.start()
+print(&#39;start event:&#39;, e, type(e))
+print()
+# Try install
+e = ctx.on.install()
+print(&#39;install event:&#39;, e, type(e))
+print()
+# Relation created
+pr = testing.PeerRelation(&#39;test-peer&#39;, &#39;test-peers&#39;)
+e = ctx.on.relation_created(pr)
+print(&#39;relation_created event:&#39;, e, type(e))
+print()
+# Pebble ready
+c = testing.Container(&#39;test&#39;)
+e = ctx.on.pebble_ready(c)
+print(&#39;pebble_ready event:&#39;, e, type(e))
+print()
+# Secret changed
+s = testing.Secret({&#39;key&#39;: &#39;val&#39;})
+e = ctx.on.secret_changed(s)
+print(&#39;secret_changed event:&#39;, e, type(e))
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-00-16-975Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-00-16-975Z" class="timestamp-link"><time datetime="2026-03-21T00:00:16.975Z" data-timestamp="2026-03-21T00:00:16.975Z">2026-03-21T00:00:16.975Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>on type: &lt;class &#x27;scenario.context.CharmEvents&#x27;&gt;
+on attrs: [&#x27;action&#x27;, &#x27;collect_app_status&#x27;, &#x27;collect_unit_status&#x27;, &#x27;config_changed&#x27;, &#x27;custom&#x27;, &#x27;install&#x27;, &#x27;leader_elected&#x27;, &#x27;pebble_check_failed&#x27;, &#x27;pebble_check_recovered&#x27;, &#x27;pebble_custom_notice&#x27;, &#x27;pebble_ready&#x27;, &#x27;post_series_upgrade&#x27;, &#x27;pre_series_upgrade&#x27;, &#x27;relation_broken&#x27;, &#x27;relation_changed&#x27;, &#x27;relation_created&#x27;, &#x27;relation_departed&#x27;, &#x27;relation_joined&#x27;, &#x27;remove&#x27;, &#x27;secret_changed&#x27;, &#x27;secret_expired&#x27;, &#x27;secret_remove&#x27;, &#x27;secret_rotate&#x27;, &#x27;start&#x27;, &#x27;stop&#x27;, &#x27;storage_attached&#x27;, &#x27;storage_detaching&#x27;, &#x27;update_status&#x27;, &#x27;upgrade_charm&#x27;]
+
+start event: _Event(path=&#x27;start&#x27;, storage=None, relation=None, relation_remote_unit_id=None, relation_departed_unit_id=None, secret=None, secret_revision=None, container=None, notice=None, check_info=None, action=None, custom_event=None, custom_event_args=(), custom_event_kwargs={}, _owner_path=[]) &lt;class &#x27;scenario.state._Event&#x27;&gt;
+
+install event: _Event(path=&#x27;install&#x27;, storage=None, relation=None, relation_remote_unit_id=None, relation_departed_unit_id=None, secret=None, secret_revision=None, container=None, notice=None, check_info=None, action=None, custom_event=None, custom_event_args=(), custom_event_kwargs={}, _owner_path=[]) &lt;class &#x27;scenario.state._Event&#x27;&gt;
+
+relation_created event: _Event(path=&#x27;test_peer_relation_created&#x27;, storage=None, relation=PeerRelation(endpoint=&#x27;test-peer&#x27;, interface=&#x27;test-peers&#x27;, id=1, local_app_data={}, local_unit_data={&#x27;egress-subnets&#x27;: &#x27;192.0.2.0&#x27;, &#x27;ingress-address&#x27;: &#x27;192.0.2.0&#x27;, &#x27;private-address&#x27;: &#x27;192.0.2.0&#x27;}, peers_data={}), relation_remote_unit_id=None, relation_departed_unit_id=None, secret=None, secret_revision=None, container=None, notice=None, check_info=None, action=None, custom_event=None, custom_event_args=(), custom_event_kwargs={}, _owner_path=[]) &lt;class &#x27;scenario.state._Event&#x27;&gt;
+
+pebble_ready event: _Event(path=&#x27;test_pebble_ready&#x27;, storage=None, relation=None, relation_remote_unit_id=None, relation_departed_unit_id=None, secret=None, secret_revision=None, container=Container(name=&#x27;test&#x27;, can_connect=False, _base_plan={}, layers={}, service_statuses={}, mounts={}, execs=frozenset(), notices=[], check_infos=frozenset()), notice=None, check_info=None, action=None, custom_event=None, custom_event_args=(), custom_event_kwargs={}, _owner_path=[]) &lt;class &#x27;scenario.state._Event&#x27;&gt;
+
+secret_changed event: _Event(path=&#x27;secret_changed&#x27;, storage=None, relation=None, relation_remote_unit_id=None, relation_departed_unit_id=None, secret=Secret(tracked_content={&#x27;key&#x27;: &#x27;val&#x27;}, latest_content={&#x27;key&#x27;: &#x27;val&#x27;}, id=&#x27;secret:d295yspots695950yob8&#x27;, owner=None, remote_grants={}, label=None, description=None, expire=None, rotate=None, _tracked_revision=1, _latest_revision=1), secret_revision=None, container=None, notice=None, check_info=None, action=None, custom_event=None, custom_event_args=(), custom_event_kwargs={}, _owner_path=[]) &lt;class &#x27;scenario.state._Event&#x27;&gt;</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-00-24-294Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-00-24-294Z" class="timestamp-link"><time datetime="2026-03-21T00:00:24.294Z" data-timestamp="2026-03-21T00:00:24.294Z">2026-03-21T00:00:24.294Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01LLjxDa8jr8YCxQhKd1z454">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check run_action and State accessors</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops import testing
+
+# Check run_action - does it take action name as string?
+ctx = testing.Context(testing.CharmBase, meta={&#39;name&#39;: &#39;test&#39;}, actions={&#39;my-action&#39;: {&#39;params&#39;: {&#39;name&#39;: {&#39;type&#39;: &#39;string&#39;}}}})
+import inspect
+sig = inspect.signature(ctx.run_action)
+print(&#39;run_action sig:&#39;, sig)
+print()
+
+# Check ActionOutput
+ao = testing.ActionOutput(logs=[], results={&#39;key&#39;: &#39;val&#39;})
+print(&#39;ActionOutput:&#39;, ao)
+print(&#39;ActionOutput.results:&#39;, ao.results)
+print(&#39;ActionOutput.logs:&#39;, ao.logs)
+print()
+
+# Check State.get_container etc
+s = testing.State(containers={testing.Container(&#39;test&#39;, can_connect=True)})
+print(&#39;State has get_container:&#39;, hasattr(s, &#39;get_container&#39;))
+c = s.get_container(&#39;test&#39;)
+print(&#39;get_container:&#39;, c)
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-00-24-484Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-00-24-484Z" class="timestamp-link"><time datetime="2026-03-21T00:00:24.484Z" data-timestamp="2026-03-21T00:00:24.484Z">2026-03-21T00:00:24.484Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>run_action sig: (action: &#x27;str&#x27;, state: &#x27;State&#x27;)
+
+ActionOutput: ActionOutput(logs=[], results={&#x27;key&#x27;: &#x27;val&#x27;})
+ActionOutput.results: {&#x27;key&#x27;: &#x27;val&#x27;}
+ActionOutput.logs: []
+
+State has get_container: True
+get_container: Container(name=&#x27;test&#x27;, can_connect=True, _base_plan={}, layers={}, service_statuses={}, mounts={}, execs=frozenset(), notices=[], check_infos=frozenset())</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-00-32-394Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-00-32-394Z" class="timestamp-link"><time datetime="2026-03-21T00:00:32.394Z" data-timestamp="2026-03-21T00:00:32.394Z">2026-03-21T00:00:32.394Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01Nk9L1Hd8KQUuDa7rEknAc4">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check action API usage patterns</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops import testing
+
+# Check how run_action works with action params
+ctx = testing.Context(testing.CharmBase, meta={&#39;name&#39;: &#39;test&#39;}, actions={&#39;my-action&#39;: {&#39;params&#39;: {&#39;name&#39;: {&#39;type&#39;: &#39;string&#39;}}}})
+
+# Does run_action accept params? Let me check ctx.on.action
+e = ctx.on.action(&#39;my-action&#39;, params={&#39;name&#39;: &#39;test&#39;})
+print(&#39;action event:&#39;, e)
+
+# Try run with action event
+state = testing.State()
+try:
+    out = ctx.run(e, state)
+    print(&#39;run result type:&#39;, type(out))
+except Exception as ex:
+    print(&#39;run error:&#39;, type(ex).__name__, ex)
+
+# Or does run_action work differently
+ctx2 = testing.Context(testing.CharmBase, meta={&#39;name&#39;: &#39;test&#39;}, actions={&#39;my-action&#39;: {&#39;params&#39;: {&#39;name&#39;: {&#39;type&#39;: &#39;string&#39;}}}})
+try:
+    out2 = ctx2.run_action(&#39;my-action&#39;, state)
+    print(&#39;run_action result:&#39;, type(out2))
+except Exception as ex:
+    print(&#39;run_action error:&#39;, type(ex).__name__, ex)
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-00-32-596Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-00-32-596Z" class="timestamp-link"><time datetime="2026-03-21T00:00:32.596Z" data-timestamp="2026-03-21T00:00:32.596Z">2026-03-21T00:00:32.596Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>action event: _Event(path=&#x27;my_action_action&#x27;, storage=None, relation=None, relation_remote_unit_id=None, relation_departed_unit_id=None, secret=None, secret_revision=None, container=None, notice=None, check_info=None, action=_Action(name=&#x27;my-action&#x27;, params={&#x27;name&#x27;: &#x27;test&#x27;}, id=&#x27;1&#x27;), custom_event=None, custom_event_args=(), custom_event_kwargs={}, _owner_path=[])
+run result type: &lt;class &#x27;scenario.state.State&#x27;&gt;
+run_action error: AttributeError call with `ctx.run`, like `ctx.run(ctx.on.action(&#x27;my-action&#x27;)` and find the results in `ctx.action_results`</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-00-44-600Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-00-44-600Z" class="timestamp-link"><time datetime="2026-03-21T00:00:44.600Z" data-timestamp="2026-03-21T00:00:44.600Z">2026-03-21T00:00:44.600Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01SwU41wmMzWuFjD9qtFfobn">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check more API details</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops import testing
+
+# Check ActionFailed
+print(&#39;ActionFailed bases:&#39;, testing.ActionFailed.__bases__)
+print()
+
+# Check state.get_secret, get_storage
+s = testing.State(
+    secrets={testing.Secret({&#39;key&#39;: &#39;val&#39;}, label=&#39;test&#39;)},
+    storages={testing.Storage(&#39;data&#39;)},
+)
+print(&#39;get_secret:&#39;, hasattr(s, &#39;get_secret&#39;))
+print(&#39;get_storage:&#39;, hasattr(s, &#39;get_storage&#39;))
+
+# Check how to access deferred events from output state
+print()
+print(&#39;State.deferred type:&#39;, type(s.deferred))
+
+# Check Secret has .id
+sec = testing.Secret({&#39;key&#39;: &#39;val&#39;})
+print(&#39;Secret.id:&#39;, sec.id)
+print(&#39;Secret tracked_content:&#39;, sec.tracked_content)
+print(&#39;Secret latest_content:&#39;, sec.latest_content)
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-00-44-789Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-00-44-789Z" class="timestamp-link"><time datetime="2026-03-21T00:00:44.789Z" data-timestamp="2026-03-21T00:00:44.789Z">2026-03-21T00:00:44.789Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>ActionFailed bases: (&lt;class &#x27;Exception&#x27;&gt;,)
+
+get_secret: True
+get_storage: True
+
+State.deferred type: &lt;class &#x27;list&#x27;&gt;
+Secret.id: secret:aeryarxtunui8y5oxrvv
+Secret tracked_content: {&#x27;key&#x27;: &#x27;val&#x27;}
+Secret latest_content: {&#x27;key&#x27;: &#x27;val&#x27;}</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-00-49-905Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-00-49-905Z" class="timestamp-link"><time datetime="2026-03-21T00:00:49.905Z" data-timestamp="2026-03-21T00:00:49.905Z">2026-03-21T00:00:49.905Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Good, I now have a clear picture of the new API. Let me also verify how Exec works with the new Container:</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-00-52-429Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-00-52-429Z" class="timestamp-link"><time datetime="2026-03-21T00:00:52.429Z" data-timestamp="2026-03-21T00:00:52.429Z">2026-03-21T00:00:52.429Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01CkqDcWRYw3DSpdRX7YJMGn">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check Exec API</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops import testing
+
+# Exec is now specified differently
+e = testing.Exec(command_prefix=[&#39;python3&#39;, &#39;manage.py&#39;, &#39;migrate&#39;], return_code=0, stdout=&#39;done&#39;)
+print(&#39;Exec:&#39;, e)
+
+c = testing.Container(&#39;test&#39;, can_connect=True, execs={e})
+print(&#39;Container execs:&#39;, c.execs)
+
+# Check ExecHandler - does it exist?
+print(&#39;ExecHandler:&#39;, testing.ExecHandler if hasattr(testing, &#39;ExecHandler&#39;) else &#39;not found&#39;)
+&#34; 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-00-52-613Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-00-52-613Z" class="timestamp-link"><time datetime="2026-03-21T00:00:52.613Z" data-timestamp="2026-03-21T00:00:52.613Z">2026-03-21T00:00:52.613Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Exec: Exec(command_prefix=(&#x27;python3&#x27;, &#x27;manage.py&#x27;, &#x27;migrate&#x27;), return_code=0, stdout=&#x27;done&#x27;, stderr=&#x27;&#x27;, _change_id=1)
+Container execs: frozenset({Exec(command_prefix=(&#x27;python3&#x27;, &#x27;manage.py&#x27;, &#x27;migrate&#x27;), return_code=0, stdout=&#x27;done&#x27;, stderr=&#x27;&#x27;, _change_id=1)})
+ExecHandler: collections.abc.Callable[[ops._private.harness.ExecArgs], ops._private.harness.ExecResult | None]</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-00-56-776Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-00-56-776Z" class="timestamp-link"><time datetime="2026-03-21T00:00:56.776Z" data-timestamp="2026-03-21T00:00:56.776Z">2026-03-21T00:00:56.776Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Now I have everything I need. Let me rewrite the test file:</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-02-00-633Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-02-00-633Z" class="timestamp-link"><time datetime="2026-03-21T00:02:00.633Z" data-timestamp="2026-03-21T00:02:00.633Z">2026-03-21T00:02:00.633Z</time></a></div><div class="message-content"><div class="file-tool write-tool" data-tool-id="toolu_01DHoNif3xq8tJ3F8fixCVt7">
+<div class="file-tool-header write-header"><span class="file-tool-icon">📝</span> Write <span class="file-tool-path">test_charm.py</span></div>
+<div class="file-tool-fullpath">/home/ubuntu/takahe-operator/tests/unit/test_charm.py</div>
+<div class="truncatable"><div class="truncatable-content"><pre class="file-content">#! /usr/bin/env python
+
+import ops
+import pytest
+import yaml
+from charm import TakahēOperatorCharm
+from ops import testing
+
+
+@pytest.fixture
+def ctx():
+    # TODO: doesn&#39;t scenario have something for this?
+    with open(&#34;charmcraft.yaml&#34;) as metadata:
+        meta = yaml.safe_load(metadata)
+    return testing.Context(
+        TakahēOperatorCharm, meta=meta, actions=meta[&#34;actions&#34;], config=meta[&#34;config&#34;]
+    )
+
+
+def test_add_superuser_action(ctx):
+    relation = testing.PeerRelation(
+        &#34;takahe-peer&#34;,
+        &#34;takahe-peer&#34;,
+    )
+    # SCENARIO-NOTE: I can&#39;t check that the working directory is properly set here, or that the
+    # environment is properly set up (which also means I can&#39;t check that the password provided
+    # is the same one given to Django).
+    container = testing.Container(
+        &#34;takahe-background&#34;,
+        can_connect=True,
+        execs={
+            testing.Exec(
+                command_prefix=(&#34;python3&#34;, &#34;manage.py&#34;, &#34;createsuperuser&#34;, &#34;--no-input&#34;),
+                return_code=0,
+            )
+        },
+    )
+    state = testing.State(relations={relation}, containers={container})
+    user = &#34;USER&#34;
+    email = &#34;EMAIL&#34;
+    ctx.run(
+        ctx.on.action(&#34;add-superuser&#34;, params={&#34;username&#34;: user, &#34;email&#34;: email}), state
+    )
+    assert &#34;initial-password&#34; in ctx.action_results
+
+
+def test_cycle_secret_key_action_nonleader(ctx):
+    state = testing.State(leader=False)
+    with pytest.raises(testing.ActionFailed) as exc_info:
+        ctx.run(ctx.on.action(&#34;cycle-secret-key&#34;), state)
+    assert &#34;leader&#34; in str(exc_info.value)
+
+
+def test_cycle_secret_key_action_no_peers(ctx):
+    state = testing.State(leader=True)
+    with pytest.raises(testing.ActionFailed):
+        ctx.run(ctx.on.action(&#34;cycle-secret-key&#34;), state)
+
+
+def test_cycle_secret_key_action_no_peer_data(ctx):
+    relation = testing.PeerRelation(&#34;takahe-peer&#34;, &#34;takahe-peer&#34;)
+    state = testing.State(leader=True, relations={relation})
+    with pytest.raises(testing.ActionFailed):
+        ctx.run(ctx.on.action(&#34;cycle-secret-key&#34;), state)
+
+
+def test_cycle_secret_key_action_no_secret_yet(ctx):
+    relation = testing.PeerRelation(
+        &#34;takahe-peer&#34;, &#34;takahe-peer&#34;, local_app_data={&#34;secret-id&#34;: &#34;1234&#34;}
+    )
+    state = testing.State(leader=True, relations={relation})
+    with pytest.raises(testing.ActionFailed):
+        ctx.run(ctx.on.action(&#34;cycle-secret-key&#34;), state)
+
+
+def test_cycle_secret_key_action_leader(ctx):
+    secret = testing.Secret(
+        {&#34;takahe-secret-key&#34;: &#34;friend&#34;},
+        id=&#34;secret:1234&#34;,
+        owner=&#34;unit&#34;,
+    )
+    relation = testing.PeerRelation(
+        &#34;takahe-peer&#34;, &#34;takahe-peer&#34;, local_app_data={&#34;secret-id&#34;: secret.id}
+    )
+    state = testing.State(leader=True, relations={relation}, secrets={secret})
+    out = ctx.run(ctx.on.action(&#34;cycle-secret-key&#34;), state)
+    assert ctx.action_results == {&#34;result&#34;: &#34;success&#34;}
+    # Verify that the key has actually changed.
+    out_secret = out.get_secret(id=secret.id)
+    assert out_secret.latest_content[&#34;takahe-secret-key&#34;] != &#34;friend&#34;
+
+
+def test_start(ctx):
+    # Start doesn&#39;t actually do anything currently. Verify that there are no
+    # problems, and we end up with an blocked status.
+    state = testing.State()
+    out = ctx.run(ctx.on.start(), state)
+    assert out.unit_status.name == &#34;blocked&#34;
+
+
+def test_install_non_leader(ctx):
+    # Only the leader does anything for install, so this should just do nothing
+    # and end up with an blocked status.
+    state = testing.State(leader=False)
+    out = ctx.run(ctx.on.install(), state)
+    assert out.unit_status.name == &#34;blocked&#34;
+
+
+def test_install_leader(ctx):
+    relation = testing.PeerRelation(&#34;takahe-peer&#34;, &#34;takahe-peer&#34;)
+    state = testing.State(leader=True, relations={relation})
+    out = ctx.run(ctx.on.install(), state)
+    # At this point we are still blocked, waiting for the config.
+    assert out.unit_status.name == &#34;blocked&#34;
+    out_secrets = list(out.secrets)
+    assert len(out_secrets) == 1
+    assert &#34;takahe-secret-key&#34; in out_secrets[0].tracked_content
+    assert len(out_secrets[0].tracked_content[&#34;takahe-secret-key&#34;]) == 128
+
+
+def test_peer_created_non_leader(ctx):
+    # Only the leader does anything for peer-relation-created, so this should just do nothing
+    # and end up with an blocked status.
+    relation = testing.PeerRelation(&#34;takahe-peer&#34;, &#34;takahe-peer&#34;)
+    state = testing.State(leader=False, relations={relation})
+    out = ctx.run(ctx.on.relation_created(relation), state)
+    assert out.unit_status.name == &#34;blocked&#34;
+
+
+def test_peer_created_leader(ctx):
+    relation = testing.PeerRelation(&#34;takahe-peer&#34;, &#34;takahe-peer&#34;)
+    state = testing.State(leader=True, relations={relation})
+    out = ctx.run(ctx.on.relation_created(relation), state)
+    # At this point we are still blocked, waiting for the config.
+    assert out.unit_status.name == &#34;blocked&#34;
+    out_secrets = list(out.secrets)
+    assert len(out_secrets) == 1
+    assert &#34;takahe-secret-key&#34; in out_secrets[0].tracked_content
+    assert len(out_secrets[0].tracked_content[&#34;takahe-secret-key&#34;]) == 128
+
+
+def test_pebble_ready_web(ctx):
+    ## Arrange.
+    domain = &#34;aotearoa.dev&#34;
+    media = &#34;local://&#34;
+    user = &#34;USER&#34;
+    password = &#34;PASS&#34;
+    endpoint = &#34;db.local:8000&#34;
+    secret = testing.Secret(
+        {&#34;takahe-secret-key&#34;: &#34;old-secret&#34;},
+        latest_content={&#34;takahe-secret-key&#34;: &#34;friend&#34;},
+        id=&#34;secret:1234&#34;,
+    )
+    web_container = testing.Container(
+        &#34;takahe-web&#34;,
+        can_connect=True,
+    )
+    storage = testing.Storage(&#34;local-media&#34;)
+    peer_relation = testing.PeerRelation(
+        &#34;takahe-peer&#34;, &#34;takahe-peer&#34;, local_app_data={&#34;secret-id&#34;: secret.id}
+    )
+    database_relation = testing.Relation(
+        &#34;database&#34;, &#34;postgresql_client&#34;, remote_app_data={&#34;endpoints&#34;: endpoint}
+    )
+    db_secret = testing.Secret(
+        {&#34;username&#34;: user, &#34;password&#34;: password},
+        label=f&#34;database.{database_relation.id}.user.secret&#34;,
+    )
+    state = testing.State(
+        leader=True,
+        relations={peer_relation, database_relation},
+        containers={web_container},
+        storages={storage},
+        secrets={secret, db_secret},
+        config={&#34;main-domain&#34;: domain, &#34;media-uri&#34;: media},
+    )
+
+    ## Act.
+    out = ctx.run(ctx.on.pebble_ready(web_container), state)
+
+    ## Assert.
+    cmd = (
+        &#34;gunicorn takahe.wsgi:application -b 0.0.0.0:8001 &#34;
+        &#34;--access-logfile access.log --error-logfile error.log&#34;
+    )
+    assert_running_state(
+        ctx,
+        out,
+        out.get_container(&#34;takahe-web&#34;),
+        user,
+        password,
+        endpoint,
+        secret.latest_content[&#34;takahe-secret-key&#34;],
+        domain,
+        media,
+        &#34;Takahē web server&#34;,
+        cmd,
+        web_container.name,
+    )
+
+
+def test_pebble_ready_background(ctx):
+    ## Arrange.
+    version = &#34;1.2.3&#34;
+    domain = &#34;aotearoa.dev&#34;
+    media = &#34;local://&#34;
+    user = &#34;USER&#34;
+    password = &#34;PASS&#34;
+    endpoint = &#34;db.local:8000&#34;
+    secret = testing.Secret(
+        {&#34;takahe-secret-key&#34;: &#34;old-secret&#34;},
+        latest_content={&#34;takahe-secret-key&#34;: &#34;friend&#34;},
+        id=&#34;secret:1234&#34;,
+    )
+    background_container = testing.Container(
+        &#34;takahe-background&#34;,
+        can_connect=True,
+        execs={
+            testing.Exec(
+                command_prefix=(&#34;python&#34;, &#34;-c&#34;, &#34;import takahe;print(takahe.__version__)&#34;),
+                return_code=0,
+                stdout=version,
+            )
+        },
+    )
+    storage = testing.Storage(&#34;local-media&#34;)
+    peer_relation = testing.PeerRelation(
+        &#34;takahe-peer&#34;, &#34;takahe-peer&#34;, local_app_data={&#34;secret-id&#34;: secret.id}
+    )
+    database_relation = testing.Relation(
+        &#34;database&#34;, &#34;postgresql_client&#34;, remote_app_data={&#34;endpoints&#34;: endpoint}
+    )
+    db_secret = testing.Secret(
+        {&#34;username&#34;: user, &#34;password&#34;: password},
+        label=f&#34;database.{database_relation.id}.user.secret&#34;,
+    )
+    state = testing.State(
+        leader=True,
+        relations={peer_relation, database_relation},
+        containers={background_container},
+        storages={storage},
+        secrets={secret, db_secret},
+        config={&#34;main-domain&#34;: domain, &#34;media-uri&#34;: media},
+    )
+
+    ## Act.
+    out = ctx.run(ctx.on.pebble_ready(background_container), state)
+
+    ## Assert.
+    cmd = &#34;python3 manage.py runstator&#34;
+    assert_running_state(
+        ctx,
+        out,
+        out.get_container(&#34;takahe-background&#34;),
+        user,
+        password,
+        endpoint,
+        secret.latest_content[&#34;takahe-secret-key&#34;],
+        domain,
+        media,
+        &#34;Takahē background service&#34;,
+        cmd,
+        background_container.name,
+    )
+    assert out.workload_version == version
+
+
+def assert_running_state(
+    ctx,
+    out,
+    container,
+    db_user,
+    db_password,
+    db_host,
+    secret_key,
+    domain,
+    media,
+    summary,
+    cmd,
+    service_name,
+):
+    out_storage = out.get_storage(&#34;local-media&#34;)
+    takahē_env = {
+        &#34;TAKAHE_DATABASE_SERVER&#34;: f&#34;postgresql://{db_user}:{db_password}@{db_host}/takahē?connect_timeout=10&#34;,
+        &#34;TAKAHE_SECRET_KEY&#34;: secret_key,
+        &#34;TAKAHE_MEDIA_BACKEND&#34;: media,
+        &#34;TAKAHE_MAIN_DOMAIN&#34;: domain,
+        &#34;TAKAHE_EMAIL_FROM&#34;: f&#34;takahē@{domain}&#34;,
+        &#34;TAKAHE_AUTO_ADMIN_EMAIL&#34;: f&#34;takahē@{domain}&#34;,
+        &#34;TAKAHE_USE_PROXY_HEADERS&#34;: &#34;True&#34;,
+        &#34;TAKAHE_MEDIA_ROOT&#34;: str(out_storage.get_filesystem(ctx)),
+        &#34;TAKAHE_MEDIA_URL&#34;: &#34;https://example.com/&#34;,
+    }
+    expected_plan = ops.pebble.Plan(
+        {
+            &#34;summary&#34;: summary,
+            &#34;description&#34;: &#34;Service for Takahē ActivityPub instance&#34;,
+            &#34;services&#34;: {
+                service_name: {
+                    &#34;override&#34;: &#34;replace&#34;,
+                    &#34;summary&#34;: summary,
+                    &#34;command&#34;: cmd,
+                    &#34;startup&#34;: &#34;enabled&#34;,
+                    &#34;environment&#34;: takahē_env,
+                },
+            },
+        }
+    )
+    assert container.plan == expected_plan
+    assert container.service_statuses[service_name] == ops.pebble.ServiceStatus.ACTIVE
+
+
+@pytest.mark.parametrize(&#34;container_name&#34;, (&#34;takahe-web&#34;, &#34;takahe-background&#34;))
+def test_pebble_ready_no_connect(ctx, container_name):
+    container = testing.Container(container_name)
+    state = testing.State(
+        leader=True,
+        containers={container},
+        relations={testing.PeerRelation(&#34;takahe-peer&#34;, &#34;takahe-peer&#34;)},
+    )
+    out = ctx.run(ctx.on.pebble_ready(container), state)
+    assert out.deferred[0].name == f&#34;{container_name.replace(&#39;-&#39;, &#39;_&#39;)}_pebble_ready&#34;
+
+
+# TODO: endpoints_changed should trigger this as well, but I&#39;m not sure exactly
+#       how to get the lib to emit that event.
+@pytest.mark.parametrize(&#34;event_name&#34;, (&#34;secret_changed&#34;, &#34;config_changed&#34;))
+def test_completely_installed(ctx, event_name):
+    ## Arrange.
+    version = &#34;1.2.3&#34;
+    domain = &#34;aotearoa.dev&#34;
+    media = &#34;local://&#34;
+    user = &#34;USER&#34;
+    password = &#34;PASS&#34;
+    endpoint = &#34;db.local:8000&#34;
+    secret = testing.Secret(
+        {&#34;takahe-secret-key&#34;: &#34;friend&#34;},
+        id=&#34;secret:1234&#34;,
+    )
+    web_container = testing.Container(
+        &#34;takahe-web&#34;,
+        can_connect=True,
+    )
+    background_container = testing.Container(
+        &#34;takahe-background&#34;,
+        can_connect=True,
+        execs={
+            testing.Exec(
+                command_prefix=(&#34;python&#34;, &#34;-c&#34;, &#34;import takahe;print(takahe.__version__)&#34;),
+                return_code=0,
+                stdout=version,
+            )
+        },
+    )
+    storage = testing.Storage(&#34;local-media&#34;)
+    peer_relation = testing.PeerRelation(
+        &#34;takahe-peer&#34;, &#34;takahe-peer&#34;, local_app_data={&#34;secret-id&#34;: secret.id}
+    )
+    database_relation = testing.Relation(
+        &#34;database&#34;, &#34;postgresql_client&#34;, remote_app_data={&#34;endpoints&#34;: endpoint}
+    )
+    db_secret = testing.Secret(
+        {&#34;username&#34;: user, &#34;password&#34;: password},
+        label=f&#34;database.{database_relation.id}.user.secret&#34;,
+    )
+    state = testing.State(
+        leader=True,
+        relations={peer_relation, database_relation},
+        containers={web_container, background_container},
+        storages={storage},
+        secrets={secret, db_secret},
+        config={&#34;main-domain&#34;: domain, &#34;media-uri&#34;: media},
+    )
+
+    ## Act.
+    if event_name == &#34;secret_changed&#34;:
+        event = ctx.on.secret_changed(secret)
+    else:
+        event = ctx.on.config_changed()
+    out = ctx.run(event, state)
+
+    ## Assert.
+    cmd = (
+        &#34;gunicorn takahe.wsgi:application -b 0.0.0.0:8001 &#34;
+        &#34;--access-logfile access.log --error-logfile error.log&#34;
+    )
+    assert_running_state(
+        ctx,
+        out,
+        out.get_container(&#34;takahe-web&#34;),
+        user,
+        password,
+        endpoint,
+        secret.tracked_content[&#34;takahe-secret-key&#34;],
+        domain,
+        media,
+        &#34;Takahē web server&#34;,
+        cmd,
+        web_container.name,
+    )
+    assert_running_state(
+        ctx,
+        out,
+        out.get_container(&#34;takahe-background&#34;),
+        user,
+        password,
+        endpoint,
+        secret.tracked_content[&#34;takahe-secret-key&#34;],
+        domain,
+        media,
+        &#34;Takahē background service&#34;,
+        &#34;python3 manage.py runstator&#34;,
+        background_container.name,
+    )
+    assert out.workload_version == version
+
+
+def test_upgrade_charm(ctx):
+    ## Arrange.
+    version = &#34;1.2.3&#34;
+    domain = &#34;aotearoa.dev&#34;
+    media = &#34;local://&#34;
+    user = &#34;USER&#34;
+    password = &#34;PASS&#34;
+    endpoint = &#34;db.local:8000&#34;
+    secret = testing.Secret(
+        {&#34;takahe-secret-key&#34;: &#34;friend&#34;},
+        id=&#34;secret:1234&#34;,
+    )
+    web_container = testing.Container(
+        &#34;takahe-web&#34;,
+        can_connect=True,
+    )
+    background_container = testing.Container(
+        &#34;takahe-background&#34;,
+        can_connect=True,
+        execs={
+            testing.Exec(
+                command_prefix=(&#34;python&#34;, &#34;-c&#34;, &#34;import takahe;print(takahe.__version__)&#34;),
+                return_code=0,
+                stdout=version,
+            ),
+            testing.Exec(
+                command_prefix=(&#34;python3&#34;, &#34;manage.py&#34;, &#34;migrate&#34;),
+                return_code=0,
+            ),
+        },
+    )
+    storage = testing.Storage(&#34;local-media&#34;)
+    peer_relation = testing.PeerRelation(
+        &#34;takahe-peer&#34;, &#34;takahe-peer&#34;, local_app_data={&#34;secret-id&#34;: secret.id}
+    )
+    database_relation = testing.Relation(
+        &#34;database&#34;, &#34;postgresql_client&#34;, remote_app_data={&#34;endpoints&#34;: endpoint}
+    )
+    db_secret = testing.Secret(
+        {&#34;username&#34;: user, &#34;password&#34;: password},
+        label=f&#34;database.{database_relation.id}.user.secret&#34;,
+    )
+    state = testing.State(
+        leader=True,
+        relations={peer_relation, database_relation},
+        containers={web_container, background_container},
+        storages={storage},
+        secrets={secret, db_secret},
+        config={&#34;main-domain&#34;: domain, &#34;media-uri&#34;: media},
+    )
+
+    ## Act.
+    out = ctx.run(ctx.on.upgrade_charm(), state)
+
+    ## Assert.
+    cmd = (
+        &#34;gunicorn takahe.wsgi:application -b 0.0.0.0:8001 &#34;
+        &#34;--access-logfile access.log --error-logfile error.log&#34;
+    )
+    assert_running_state(
+        ctx,
+        out,
+        out.get_container(&#34;takahe-web&#34;),
+        user,
+        password,
+        endpoint,
+        secret.tracked_content[&#34;takahe-secret-key&#34;],
+        domain,
+        media,
+        &#34;Takahē web server&#34;,
+        cmd,
+        web_container.name,
+    )
+    assert_running_state(
+        ctx,
+        out,
+        out.get_container(&#34;takahe-background&#34;),
+        user,
+        password,
+        endpoint,
+        secret.tracked_content[&#34;takahe-secret-key&#34;],
+        domain,
+        media,
+        &#34;Takahē background service&#34;,
+        &#34;python3 manage.py runstator&#34;,
+        background_container.name,
+    )
+    assert out.workload_version == version
+    assert ctx.unit_status_history == [
+        ops.UnknownStatus(),
+        ops.MaintenanceStatus(&#34;Upgrading database tables...&#34;),
+        ops.MaintenanceStatus(&#34;Restarting service...&#34;),
+    ]
+
+
+def test_database_ready(ctx):
+    ## Arrange.
+    version = &#34;1.2.3&#34;
+    domain = &#34;aotearoa.dev&#34;
+    media = &#34;local://&#34;
+    user = &#34;USER&#34;
+    password = &#34;PASS&#34;
+    endpoint = &#34;db.local:8000&#34;
+    secret = testing.Secret(
+        {&#34;takahe-secret-key&#34;: &#34;friend&#34;},
+        id=&#34;secret:1234&#34;,
+    )
+    web_container = testing.Container(
+        &#34;takahe-web&#34;,
+        can_connect=True,
+    )
+    background_container = testing.Container(
+        &#34;takahe-background&#34;,
+        can_connect=True,
+        execs={
+            testing.Exec(
+                command_prefix=(&#34;python&#34;, &#34;-c&#34;, &#34;import takahe;print(takahe.__version__)&#34;),
+                return_code=0,
+                stdout=version,
+            ),
+            testing.Exec(
+                command_prefix=(&#34;python3&#34;, &#34;manage.py&#34;, &#34;migrate&#34;),
+                return_code=0,
+            ),
+        },
+    )
+    storage = testing.Storage(&#34;local-media&#34;)
+    peer_relation = testing.PeerRelation(
+        &#34;takahe-peer&#34;, &#34;takahe-peer&#34;, local_app_data={&#34;secret-id&#34;: secret.id}
+    )
+    database_relation = testing.Relation(
+        &#34;database&#34;, &#34;postgresql_client&#34;, remote_app_data={&#34;endpoints&#34;: endpoint}
+    )
+    db_secret = testing.Secret(
+        {&#34;username&#34;: user, &#34;password&#34;: password},
+        label=f&#34;database.{database_relation.id}.user.secret&#34;,
+    )
+    state = testing.State(
+        leader=True,
+        relations={peer_relation, database_relation},
+        containers={web_container, background_container},
+        storages={storage},
+        secrets={secret, db_secret},
+        config={&#34;main-domain&#34;: domain, &#34;media-uri&#34;: media},
+    )
+
+    ## Act.
+    out = ctx.run(ctx.on.relation_changed(database_relation), state)
+
+    ## Assert.
+    cmd = (
+        &#34;gunicorn takahe.wsgi:application -b 0.0.0.0:8001 &#34;
+        &#34;--access-logfile access.log --error-logfile error.log&#34;
+    )
+    assert_running_state(
+        ctx,
+        out,
+        out.get_container(&#34;takahe-web&#34;),
+        user,
+        password,
+        endpoint,
+        secret.tracked_content[&#34;takahe-secret-key&#34;],
+        domain,
+        media,
+        &#34;Takahē web server&#34;,
+        cmd,
+        web_container.name,
+    )
+    assert_running_state(
+        ctx,
+        out,
+        out.get_container(&#34;takahe-background&#34;),
+        user,
+        password,
+        endpoint,
+        secret.tracked_content[&#34;takahe-secret-key&#34;],
+        domain,
+        media,
+        &#34;Takahē background service&#34;,
+        &#34;python3 manage.py runstator&#34;,
+        background_container.name,
+    )
+    assert out.workload_version == version
+</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-02-00-700Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-02-00-700Z" class="timestamp-link"><time datetime="2026-03-21T00:02:00.700Z" data-timestamp="2026-03-21T00:02:00.700Z">2026-03-21T00:02:00.700Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>The file /home/ubuntu/takahe-operator/tests/unit/test_charm.py has been updated successfully.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-02-05-589Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-02-05-589Z" class="timestamp-link"><time datetime="2026-03-21T00:02:05.589Z" data-timestamp="2026-03-21T00:02:05.589Z">2026-03-21T00:02:05.589Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01EvGi7hm4aLEBcfnZJz243V">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Run unit tests with fresh env</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; rm -rf .tox/unit &amp;&amp; tox run -e unit 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-02-09-295Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-02-09-295Z" class="timestamp-link"><time datetime="2026-03-21T00:02:09.295Z" data-timestamp="2026-03-21T00:02:09.295Z">2026-03-21T00:02:09.295Z</time></a></div><div class="message-content"><div class="tool-result tool-error"><div class="truncatable"><div class="truncatable-content"><pre>Exit code 2
+unit: venv&gt; /home/ubuntu/.local/share/uv/tools/tox/bin/uv venv -p /home/ubuntu/.local/share/uv/tools/tox/bin/python --allow-existing &#x27;--prompt=takahe-operator[unit]&#x27; --python-preference system /home/ubuntu/takahe-operator/.tox/unit
+unit: commands_pre[0]&gt; uv pip compile pyproject.toml --extra=unit --output-file=/home/ubuntu/takahe-operator/requirements-unit.txt
+Resolved 17 packages in 107ms
+# This file was autogenerated by uv via the following command:
+#    uv pip compile pyproject.toml --extra=unit --output-file=/home/ubuntu/takahe-operator/requirements-unit.txt
+annotated-types==0.6.0
+    # via pydantic
+cosl==0.0.8
+    # via takahe-operator (pyproject.toml)
+coverage==7.4.3
+    # via takahe-operator (pyproject.toml)
+importlib-metadata==8.7.1
+    # via opentelemetry-api
+iniconfig==2.0.0
+    # via pytest
+opentelemetry-api==1.40.0
+    # via ops
+ops==3.6.0
+    # via
+    #   takahe-operator (pyproject.toml)
+    #   cosl
+    #   ops-scenario
+ops-scenario==8.6.0
+    # via ops
+packaging==23.2
+    # via pytest
+pluggy==1.4.0
+    # via pytest
+pydantic==2.6.2
+    # via takahe-operator (pyproject.toml)
+pydantic-core==2.16.3
+    # via pydantic
+pytest==8.0.2
+    # via takahe-operator (pyproject.toml)
+pyyaml==6.0.1
+    # via
+    #   cosl
+    #   ops
+    #   ops-scenario
+typing-extensions==4.10.0
+    # via
+    #   cosl
+    #   opentelemetry-api
+    #   ops-scenario
+    #   pydantic
+    #   pydantic-core
+websocket-client==1.7.0
+    # via ops
+zipp==3.23.0
+    # via importlib-metadata
+unit: commands_pre[1]&gt; uv pip sync /home/ubuntu/takahe-operator/requirements-unit.txt
+Using Python 3.12.3 environment at: .tox/unit
+Resolved 17 packages in 30ms
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 17 packages in 492ms
+ + annotated-types==0.6.0
+ + cosl==0.0.8
+ + coverage==7.4.3
+ + importlib-metadata==8.7.1
+ + iniconfig==2.0.0
+ + opentelemetry-api==1.40.0
+ + ops==3.6.0
+ + ops-scenario==8.6.0
+ + packaging==23.2
+ + pluggy==1.4.0
+ + pydantic==2.6.2
+ + pydantic-core==2.16.3
+ + pytest==8.0.2
+ + pyyaml==6.0.1
+ + typing-extensions==4.10.0
+ + websocket-client==1.7.0
+ + zipp==3.23.0
+unit: commands[0]&gt; coverage run --source=/home/ubuntu/takahe-operator/src -m pytest --tb native -v -s /home/ubuntu/takahe-operator/tests/unit
+[1m============================= test session starts ==============================[0m
+platform linux -- Python 3.12.3, pytest-8.0.2, pluggy-1.4.0 -- /home/ubuntu/takahe-operator/.tox/unit/bin/python3
+cachedir: .tox/unit/.pytest_cache
+rootdir: /home/ubuntu/takahe-operator
+configfile: pyproject.toml
+[1mcollecting ... [0mcollected 0 items / 1 error
+
+==================================== ERRORS ====================================
+[31m[1m__________________ ERROR collecting tests/unit/test_charm.py ___________________[0m
+[31mImportError while importing test module &#x27;/home/ubuntu/takahe-operator/tests/unit/test_charm.py&#x27;.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+[1m[31m/usr/lib/python3.12/importlib/__init__.py[0m:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+[1m[31mtests/unit/test_charm.py[0m:6: in &lt;module&gt;
+    from charm import TakahēOperatorCharm
+[1m[31msrc/charm.py[0m:17: in &lt;module&gt;
+    from charms.grafana_k8s.v0.grafana_dashboard import GrafanaDashboardProvider
+[1m[31mlib/charms/grafana_k8s/v0/grafana_dashboard.py[0m:191: in &lt;module&gt;
+    from cosl import DashboardPath40UID, LZMABase64
+[1m[31mE   ImportError: cannot import name &#x27;DashboardPath40UID&#x27; from &#x27;cosl&#x27; (/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/cosl/__init__.py)[0m[0m
+[36m[1m=========================== short test summary info ============================[0m
+[31mERROR[0m tests/unit/test_charm.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+[31m=============================== [31m[1m1 error[0m[31m in 1.20s[0m[31m ===============================[0m
+unit: exit 2 (2.47 seconds) /home/ubuntu/takahe-operator&gt; coverage run --source=/home/ubuntu/takahe-operator/src -m pytest --tb native -v -s /home/ubuntu/takahe-operator/tests/unit pid=5025
+  unit: FAIL code 2 (3.25=setup[0.09]+cmd[0.14,0.54,2.47] seconds)
+  evaluation failed :( (3.26 seconds)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-02-13-825Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-02-13-825Z" class="timestamp-link"><time datetime="2026-03-21T00:02:13.825Z" data-timestamp="2026-03-21T00:02:13.825Z">2026-03-21T00:02:13.825Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>The updated <code>grafana_dashboard</code> lib needs a newer <code>cosl</code>. The <code>cosl</code> pin is too old. Let me update it.</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-02-19-805Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-02-19-805Z" class="timestamp-link"><time datetime="2026-03-21T00:02:19.805Z" data-timestamp="2026-03-21T00:02:19.805Z">2026-03-21T00:02:19.805Z</time></a></div><div class="message-content"><div class="file-tool edit-tool" data-tool-id="toolu_0141Wb3LiP25TzbVBmVEfbPC">
+<div class="file-tool-header edit-header"><span class="file-tool-icon">✏️</span> Edit <span class="file-tool-path">pyproject.toml</span></div>
+<div class="file-tool-fullpath">/home/ubuntu/takahe-operator/pyproject.toml</div>
+<div class="truncatable"><div class="truncatable-content">
+<div class="edit-section edit-old"><div class="edit-label">−</div><pre class="edit-content">  &#34;cosl&#34;,</pre></div>
+<div class="edit-section edit-new"><div class="edit-label">+</div><pre class="edit-content">  &#34;cosl&gt;=0.0.40&#34;,</pre></div>
+</div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-02-19-863Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-02-19-863Z" class="timestamp-link"><time datetime="2026-03-21T00:02:19.863Z" data-timestamp="2026-03-21T00:02:19.863Z">2026-03-21T00:02:19.863Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>The file /home/ubuntu/takahe-operator/pyproject.toml has been updated successfully.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-02-24-612Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-02-24-612Z" class="timestamp-link"><time datetime="2026-03-21T00:02:24.612Z" data-timestamp="2026-03-21T00:02:24.612Z">2026-03-21T00:02:24.612Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01LyjosYrZzv6ubkm5LRx19c">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Run unit tests with updated cosl</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; rm -rf .tox/unit &amp;&amp; tox run -e unit 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-02-29-155Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-02-29-155Z" class="timestamp-link"><time datetime="2026-03-21T00:02:29.155Z" data-timestamp="2026-03-21T00:02:29.155Z">2026-03-21T00:02:29.155Z</time></a></div><div class="message-content"><div class="tool-result tool-error"><div class="truncatable"><div class="truncatable-content"><pre>Exit code 1
+unit: venv&gt; /home/ubuntu/.local/share/uv/tools/tox/bin/uv venv -p /home/ubuntu/.local/share/uv/tools/tox/bin/python --allow-existing &#x27;--prompt=takahe-operator[unit]&#x27; --python-preference system /home/ubuntu/takahe-operator/.tox/unit
+unit: commands_pre[0]&gt; uv pip compile pyproject.toml --extra=unit --output-file=/home/ubuntu/takahe-operator/requirements-unit.txt
+Resolved 18 packages in 100ms
+# This file was autogenerated by uv via the following command:
+#    uv pip compile pyproject.toml --extra=unit --output-file=/home/ubuntu/takahe-operator/requirements-unit.txt
+annotated-types==0.6.0
+    # via pydantic
+cosl==1.6.1
+    # via takahe-operator (pyproject.toml)
+coverage==7.4.3
+    # via takahe-operator (pyproject.toml)
+importlib-metadata==8.7.1
+    # via opentelemetry-api
+iniconfig==2.0.0
+    # via pytest
+opentelemetry-api==1.40.0
+    # via ops
+ops==3.6.0
+    # via
+    #   takahe-operator (pyproject.toml)
+    #   cosl
+    #   ops-scenario
+ops-scenario==8.6.0
+    # via ops
+packaging==23.2
+    # via pytest
+pluggy==1.4.0
+    # via pytest
+pydantic==2.6.2
+    # via
+    #   takahe-operator (pyproject.toml)
+    #   cosl
+pydantic-core==2.16.3
+    # via pydantic
+pytest==8.0.2
+    # via takahe-operator (pyproject.toml)
+pyyaml==6.0.1
+    # via
+    #   cosl
+    #   ops
+    #   ops-scenario
+tenacity==9.1.4
+    # via cosl
+typing-extensions==4.10.0
+    # via
+    #   cosl
+    #   opentelemetry-api
+    #   ops-scenario
+    #   pydantic
+    #   pydantic-core
+websocket-client==1.7.0
+    # via ops
+zipp==3.23.0
+    # via importlib-metadata
+unit: commands_pre[1]&gt; uv pip sync /home/ubuntu/takahe-operator/requirements-unit.txt
+Using Python 3.12.3 environment at: .tox/unit
+Resolved 18 packages in 8ms
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 18 packages in 547ms
+ + annotated-types==0.6.0
+ + cosl==1.6.1
+ + coverage==7.4.3
+ + importlib-metadata==8.7.1
+ + iniconfig==2.0.0
+ + opentelemetry-api==1.40.0
+ + ops==3.6.0
+ + ops-scenario==8.6.0
+ + packaging==23.2
+ + pluggy==1.4.0
+ + pydantic==2.6.2
+ + pydantic-core==2.16.3
+ + pytest==8.0.2
+ + pyyaml==6.0.1
+ + tenacity==9.1.4
+ + typing-extensions==4.10.0
+ + websocket-client==1.7.0
+ + zipp==3.23.0
+unit: commands[0]&gt; coverage run --source=/home/ubuntu/takahe-operator/src -m pytest --tb native -v -s /home/ubuntu/takahe-operator/tests/unit
+[1m============================= test session starts ==============================[0m
+platform linux -- Python 3.12.3, pytest-8.0.2, pluggy-1.4.0 -- /home/ubuntu/takahe-operator/.tox/unit/bin/python3
+cachedir: .tox/unit/.pytest_cache
+rootdir: /home/ubuntu/takahe-operator
+configfile: pyproject.toml
+[1mcollecting ... [0mcollected 19 items
+
+tests/unit/test_charm.py::test_add_superuser_action [32mPASSED[0m
+tests/unit/test_charm.py::test_cycle_secret_key_action_nonleader [32mPASSED[0m
+tests/unit/test_charm.py::test_cycle_secret_key_action_no_peers [32mPASSED[0m
+tests/unit/test_charm.py::test_cycle_secret_key_action_no_peer_data [32mPASSED[0m
+tests/unit/test_charm.py::test_cycle_secret_key_action_no_secret_yet [32mPASSED[0m
+tests/unit/test_charm.py::test_cycle_secret_key_action_leader [32mPASSED[0m
+tests/unit/test_charm.py::test_start [32mPASSED[0m
+tests/unit/test_charm.py::test_install_non_leader [32mPASSED[0m
+tests/unit/test_charm.py::test_install_leader [32mPASSED[0m
+tests/unit/test_charm.py::test_peer_created_non_leader [32mPASSED[0m
+tests/unit/test_charm.py::test_peer_created_leader [32mPASSED[0m
+tests/unit/test_charm.py::test_pebble_ready_web [32mPASSED[0m
+tests/unit/test_charm.py::test_pebble_ready_background [31mFAILED[0m
+tests/unit/test_charm.py::test_pebble_ready_no_connect[takahe-web] [32mPASSED[0m
+tests/unit/test_charm.py::test_pebble_ready_no_connect[takahe-background] [32mPASSED[0m
+tests/unit/test_charm.py::test_completely_installed[secret_changed] [31mFAILED[0m
+tests/unit/test_charm.py::test_completely_installed[config_changed] [31mFAILED[0m
+tests/unit/test_charm.py::test_upgrade_charm [31mFAILED[0m
+tests/unit/test_charm.py::test_database_ready [31mFAILED[0m
+
+=================================== FAILURES ===================================
+[31m[1m_________________________ test_pebble_ready_background _________________________[0m
+Traceback (most recent call last):
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/_pytest/runner.py&quot;, line 342, in from_call
+    result: Optional[TResult] = func()
+                                ^^^^^^
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/_pytest/runner.py&quot;, line 263, in &lt;lambda&gt;
+    lambda: ihook(item=item, **kwds), when=when, reraise=reraise
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/home/ubuntu/takahe-operator/.tox
+
+... [20007 characters truncated] ...
+
+_storage(&quot;local-media&quot;)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/scenario/state.py&quot;, line 1738, in get_storage
+    raise ValueError(
+ValueError: storage: name=local-media, index=0 not found in the State
+------------------------------ Captured log call -------------------------------
+[35mDEBUG   [0m root:_main.py:332 ops 3.6.0 up and running.
+[35mDEBUG   [0m root:storage.py:68 Initializing SQLite local storage: :memory:.
+[35mDEBUG   [0m charms.prometheus_k8s.v0.prometheus_scrape:prometheus_scrape.py:1413 Invalid Prometheus alert rules folder at /tmp/tmpemxpylz0/src/prometheus_alert_rules: directory does not exist
+[35mDEBUG   [0m charms.loki_k8s.v1.loki_push_api:loki_push_api.py:1578 Invalid Loki alert rules folder at /tmp/tmpemxpylz0/src/loki_alert_rules: directory does not exist
+[33mWARNING [0m charms.grafana_k8s.v0.grafana_dashboard:grafana_dashboard.py:1172 Invalid Grafana dashboards folder at /tmp/tmpemxpylz0/src/grafana_dashboards: directory does not exist
+[35mDEBUG   [0m root:_main.py:463 Emitting Juju event config_changed.
+[35mDEBUG   [0m charm:charm.py:316 Updating plan for takahe-background (Takahē background service -&gt; python3 manage.py runstator)
+[32mINFO    [0m charm:charm.py:336 Added updated layer &#x27;takahe-background&#x27; to Pebble plan.
+[32mINFO    [0m charm:charm.py:338 Updated services.
+[35mDEBUG   [0m charm:charm.py:345 Getting the workload version.
+[35mDEBUG   [0m charm:charm.py:316 Updating plan for takahe-web (Takahē web server -&gt; gunicorn takahe.wsgi:application -b 0.0.0.0:8001 --access-logfile access.log --error-logfile error.log)
+[32mINFO    [0m charm:charm.py:336 Added updated layer &#x27;takahe-web&#x27; to Pebble plan.
+[32mINFO    [0m charm:charm.py:338 Updated services.
+[35mDEBUG   [0m cosl.rules:rules.py:494 Alert rules path does not exist: src/prometheus_alert_rules
+[35mDEBUG   [0m cosl.cos_tool:cos_tool.py:192 Could not locate cos-tool at: &quot;cos-tool-amd64&quot;
+[35mDEBUG   [0m cosl.cos_tool:cos_tool.py:63 Skipping injection of juju topology as label matchers
+[35mDEBUG   [0m cosl.cos_tool:cos_tool.py:156 `cos-tool` unavailable. Leaving expression unchanged: up &lt; 1
+[35mDEBUG   [0m cosl.cos_tool:cos_tool.py:156 `cos-tool` unavailable. Leaving expression unchanged: absent(up)
+[35mDEBUG   [0m ops.charm:charm.py:193 Adding unit status WaitingStatus(&#x27;Waiting for ingress.&#x27;)
+[31m[1m______________________________ test_upgrade_charm ______________________________[0m
+Traceback (most recent call last):
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/_pytest/runner.py&quot;, line 342, in from_call
+    result: Optional[TResult] = func()
+                                ^^^^^^
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/_pytest/runner.py&quot;, line 263, in &lt;lambda&gt;
+    lambda: ihook(item=item, **kwds), when=when, reraise=reraise
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/pluggy/_hooks.py&quot;, line 501, in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/pluggy/_manager.py&quot;, line 119, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/pluggy/_callers.py&quot;, line 138, in _multicall
+    raise exception.with_traceback(exception.__traceback__)
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/pluggy/_callers.py&quot;, line 121, in _multicall
+    teardown.throw(exception)  # type: ignore[union-attr]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/_pytest/threadexception.py&quot;, line 87, in pytest_runtest_call
+    yield from thread_exception_runtest_hook()
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/_pytest/threadexception.py&quot;, line 63, in thread_exception_runtest_hook
+    yield
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/pluggy/_callers.py&quot;, line 121, in _multicall
+    teardown.throw(exception)  # type: ignore[union-attr]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/_pytest/unraisableexception.py&quot;, line 90, in pytest_runtest_call
+    yield from unraisable_exception_runtest_hook()
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/_pytest/unraisableexception.py&quot;, line 65, in unraisable_exception_runtest_hook
+    yield
+  File &quot;/home/ubuntu/takahe-operator/.tox/unit/lib/python3.12/site-packages/pluggy/_callers.py&quot;, line 121, in _multicall
+    teardown.throw(exception)  # type: ignore[unio</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-02-39-463Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-02-39-463Z" class="timestamp-link"><time datetime="2026-03-21T00:02:39.463Z" data-timestamp="2026-03-21T00:02:39.463Z">2026-03-21T00:02:39.463Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Good progress — 14/19 passing. The failures are all <code>storage: name=local-media, index=0 not found in the State</code>. The tests that fail have both containers in them but the <code>_replan</code> for the background container tries to get workload version, which works, then replans web. The issue is that the storage lookup isn't finding <code>local-media</code>.</p>
+<p>The problem is these tests don't include <code>local-media</code> storage in the state. The <code>test_pebble_ready_web</code> passes because it has <code>storages={storage}</code>. Let me check the failing tests — they all have <code>storages={storage}</code> with <code>storage = testing.Storage("local-media")</code>. Wait, <code>test_pebble_ready_background</code> does too. Let me look more carefully at the error.</p>
+<p>The error comes from <code>assert_running_state</code> calling <code>out.get_storage("local-media")</code>. The issue might be that in the output state, storage indexing works differently. Let me check:</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-02-45-769Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-02-45-769Z" class="timestamp-link"><time datetime="2026-03-21T00:02:45.769Z" data-timestamp="2026-03-21T00:02:45.769Z">2026-03-21T00:02:45.769Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01C1mcmUEwomT3vntmpt3QFD">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check Storage behavior in new API</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops import testing
+s = testing.Storage(&#39;local-media&#39;)
+state = testing.State(storages={s})
+print(&#39;Storage:&#39;, s)
+print(&#39;Storage index:&#39;, s.index)
+print(&#39;State storages:&#39;, state.storages)
+print(&#39;get_storage:&#39;, state.get_storage(&#39;local-media&#39;))
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-02-45-958Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-02-45-958Z" class="timestamp-link"><time datetime="2026-03-21T00:02:45.958Z" data-timestamp="2026-03-21T00:02:45.958Z">2026-03-21T00:02:45.958Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Storage: Storage(name=&#x27;local-media&#x27;, index=0)
+Storage index: 0
+State storages: frozenset({Storage(name=&#x27;local-media&#x27;, index=0)})
+get_storage: Storage(name=&#x27;local-media&#x27;, index=0)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-03-03-994Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-03-03-994Z" class="timestamp-link"><time datetime="2026-03-21T00:03:03.994Z" data-timestamp="2026-03-21T00:03:03.994Z">2026-03-21T00:03:03.994Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>That works. The issue must be that in tests with two containers, the charm accesses local-media storage from both containers, and the output state somehow loses it. Looking at the error more carefully — it happens in <code>test_pebble_ready_background</code> but NOT <code>test_pebble_ready_web</code>. The difference: the background container runs <code>get_workload_version</code> and then the charm also accesses <code>self.model.storages["local-media"]</code> for the env. </p>
+<p>Actually, looking at the error: <code>storage: name=local-media, index=0 not found in the State</code> — this is from <code>assert_running_state</code> calling <code>out.get_storage("local-media")</code>. Maybe the output state doesn't have the storage when the charm detaches it or something. Let me check: does the <code>_takahē_env</code> property access <code>self.model.storages["local-media"][0].location</code> and does this require the storage to be attached in scenario?</p>
+<p>The issue might be simpler — maybe <code>media-cache</code> storage is also needed. Let me look at the status check:</p>
+<pre><code class="language-python">if &quot;media-cache&quot; not in self.model.storages:
+    event.add_status(ops.WaitingStatus(&quot;Waiting for media-cache&quot;))
+</code></pre>
+<p>But the test was passing before... Actually, the error is that <code>out.get_storage("local-media")</code> fails in <code>assert_running_state</code>. This only happens in <code>test_pebble_ready_background</code> but not <code>test_pebble_ready_web</code> — even though both have <code>storages={storage}</code>. Let me look at the actual traceback again... The background test calls <code>_replan</code> which calls <code>get_workload_version</code>. But wait, <code>test_pebble_ready_web</code> passed! Let me check if there's an issue with the output state after pebble_ready on the background container modifying storage somehow.</p>
+<p>Actually, I suspect the issue is that <code>_replan</code> for background calls <code>get_workload_version</code> which does <code>container.exec(...)</code> and if the exec's command isn't matched, it might fail. But the test does have the exec mock. Let me just add <code>media-cache</code> storage to all the failing tests and see if that helps — maybe the new scenario version is stricter about accessing storages that aren't in the state.</p>
+<p>Wait, actually re-reading the traceback for <code>test_pebble_ready_background</code>: the error is on <code>assert_running_state</code> → <code>out.get_storage("local-media")</code>. Let me check if maybe the background container replan changes the output state's storages. Actually, maybe the issue is that in the new API, <code>Storage</code> objects in the output state have different identities. Let me just try a quick debug approach:</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-03-15-740Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-03-15-740Z" class="timestamp-link"><time datetime="2026-03-21T00:03:15.740Z" data-timestamp="2026-03-21T00:03:15.740Z">2026-03-21T00:03:15.740Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01SSadjtsjMRBZrEpCB78YDK">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Debug storage issue in test</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; .tox/unit/bin/python3 -c &#34;
+import yaml, sys
+sys.path.insert(0, &#39;lib&#39;)
+sys.path.insert(0, &#39;src&#39;)
+from ops import testing
+from charm import TakahēOperatorCharm
+
+with open(&#39;charmcraft.yaml&#39;) as f:
+    meta = yaml.safe_load(f)
+
+ctx = testing.Context(TakahēOperatorCharm, meta=meta, actions=meta[&#39;actions&#39;], config=meta[&#39;config&#39;])
+
+secret = testing.Secret({&#39;takahe-secret-key&#39;: &#39;old-secret&#39;}, latest_content={&#39;takahe-secret-key&#39;: &#39;friend&#39;}, id=&#39;secret:1234&#39;)
+background_container = testing.Container(&#39;takahe-background&#39;, can_connect=True, execs={
+    testing.Exec(command_prefix=(&#39;python&#39;, &#39;-c&#39;, &#39;import takahe;print(takahe.__version__)&#39;), return_code=0, stdout=&#39;1.2.3&#39;),
+})
+storage = testing.Storage(&#39;local-media&#39;)
+peer_relation = testing.PeerRelation(&#39;takahe-peer&#39;, &#39;takahe-peer&#39;, local_app_data={&#39;secret-id&#39;: secret.id})
+database_relation = testing.Relation(&#39;database&#39;, &#39;postgresql_client&#39;, remote_app_data={&#39;endpoints&#39;: &#39;db.local:8000&#39;})
+db_secret = testing.Secret({&#39;username&#39;: &#39;USER&#39;, &#39;password&#39;: &#39;PASS&#39;}, label=f&#39;database.{database_relation.id}.user.secret&#39;)
+state = testing.State(
+    leader=True, relations={peer_relation, database_relation},
+    containers={background_container}, storages={storage},
+    secrets={secret, db_secret}, config={&#39;main-domain&#39;: &#39;aotearoa.dev&#39;, &#39;media-uri&#39;: &#39;local://&#39;},
+)
+out = ctx.run(ctx.on.pebble_ready(background_container), state)
+print(&#39;out.storages:&#39;, out.storages)
+print(&#39;trying get_storage...&#39;)
+try:
+    s = out.get_storage(&#39;local-media&#39;)
+    print(&#39;got:&#39;, s)
+except Exception as e:
+    print(&#39;error:&#39;, e)
+    # Try iterating
+    for st in out.storages:
+        print(f&#39;  storage: name={st.name}, index={st.index}&#39;)
+&#34; 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-03-16-550Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-03-16-550Z" class="timestamp-link"><time datetime="2026-03-21T00:03:16.550Z" data-timestamp="2026-03-21T00:03:16.550Z">2026-03-21T00:03:16.550Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>out.storages: frozenset({Storage(name=&#x27;local-media&#x27;, index=0)})
+trying get_storage...
+got: Storage(name=&#x27;local-media&#x27;, index=0)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-03-21-418Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-03-21-418Z" class="timestamp-link"><time datetime="2026-03-21T00:03:21.418Z" data-timestamp="2026-03-21T00:03:21.418Z">2026-03-21T00:03:21.418Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>It works in isolation! The issue must be with the multi-container tests. Let me check <code>test_completely_installed</code>:</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-03-30-414Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-03-30-414Z" class="timestamp-link"><time datetime="2026-03-21T00:03:30.414Z" data-timestamp="2026-03-21T00:03:30.414Z">2026-03-21T00:03:30.414Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_015jaEXzdDwZkCXGZhjwvm36">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Debug multi-container storage issue</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; .tox/unit/bin/python3 -c &#34;
+import yaml, sys
+sys.path.insert(0, &#39;lib&#39;)
+sys.path.insert(0, &#39;src&#39;)
+from ops import testing
+from charm import TakahēOperatorCharm
+
+with open(&#39;charmcraft.yaml&#39;) as f:
+    meta = yaml.safe_load(f)
+
+ctx = testing.Context(TakahēOperatorCharm, meta=meta, actions=meta[&#39;actions&#39;], config=meta[&#39;config&#39;])
+
+secret = testing.Secret({&#39;takahe-secret-key&#39;: &#39;friend&#39;}, id=&#39;secret:1234&#39;)
+web_container = testing.Container(&#39;takahe-web&#39;, can_connect=True)
+background_container = testing.Container(&#39;takahe-background&#39;, can_connect=True, execs={
+    testing.Exec(command_prefix=(&#39;python&#39;, &#39;-c&#39;, &#39;import takahe;print(takahe.__version__)&#39;), return_code=0, stdout=&#39;1.2.3&#39;),
+})
+storage = testing.Storage(&#39;local-media&#39;)
+peer_relation = testing.PeerRelation(&#39;takahe-peer&#39;, &#39;takahe-peer&#39;, local_app_data={&#39;secret-id&#39;: secret.id})
+database_relation = testing.Relation(&#39;database&#39;, &#39;postgresql_client&#39;, remote_app_data={&#39;endpoints&#39;: &#39;db.local:8000&#39;})
+db_secret = testing.Secret({&#39;username&#39;: &#39;USER&#39;, &#39;password&#39;: &#39;PASS&#39;}, label=f&#39;database.{database_relation.id}.user.secret&#39;)
+state = testing.State(
+    leader=True, relations={peer_relation, database_relation},
+    containers={web_container, background_container}, storages={storage},
+    secrets={secret, db_secret}, config={&#39;main-domain&#39;: &#39;aotearoa.dev&#39;, &#39;media-uri&#39;: &#39;local://&#39;},
+)
+out = ctx.run(ctx.on.config_changed(), state)
+print(&#39;out.storages:&#39;, out.storages)
+try:
+    s = out.get_storage(&#39;local-media&#39;)
+    print(&#39;got:&#39;, s)
+except Exception as e:
+    print(&#39;error:&#39;, e)
+&#34; 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-03-31-204Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-03-31-204Z" class="timestamp-link"><time datetime="2026-03-21T00:03:31.204Z" data-timestamp="2026-03-21T00:03:31.204Z">2026-03-21T00:03:31.204Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>out.storages: frozenset({Storage(name=&#x27;local-media&#x27;, index=0)})
+got: Storage(name=&#x27;local-media&#x27;, index=0)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-03-37-168Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-03-37-168Z" class="timestamp-link"><time datetime="2026-03-21T00:03:37.168Z" data-timestamp="2026-03-21T00:03:37.168Z">2026-03-21T00:03:37.168Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Works too! The issue must be that a previous test is polluting state in the <code>ctx</code> fixture. Each test gets a new <code>ctx</code> from the fixture, so... wait, <code>ctx</code> is function-scoped by default in pytest, so it should be fresh each time. Let me run just the failing test:</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-03-38-012Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-03-38-012Z" class="timestamp-link"><time datetime="2026-03-21T00:03:38.012Z" data-timestamp="2026-03-21T00:03:38.012Z">2026-03-21T00:03:38.012Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01S4LKGpZP3SFS1ztT7m5ikY">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Run single failing test</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; .tox/unit/bin/python3 -m pytest tests/unit/test_charm.py::test_pebble_ready_background -v -s --tb=short 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-03-39-345Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-03-39-345Z" class="timestamp-link"><time datetime="2026-03-21T00:03:39.345Z" data-timestamp="2026-03-21T00:03:39.345Z">2026-03-21T00:03:39.345Z</time></a></div><div class="message-content"><div class="tool-result tool-error"><div class="truncatable"><div class="truncatable-content"><pre>Exit code 4
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.0.2, pluggy-1.4.0 -- /home/ubuntu/takahe-operator/.tox/unit/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/ubuntu/takahe-operator
+configfile: pyproject.toml
+collecting ... ERROR: found no collectors for /home/ubuntu/takahe-operator/tests/unit/test_charm.py::test_pebble_ready_background
+
+collected 0 items / 1 error
+
+==================================== ERRORS ====================================
+__________________ ERROR collecting tests/unit/test_charm.py ___________________
+ImportError while importing test module &#x27;/home/ubuntu/takahe-operator/tests/unit/test_charm.py&#x27;.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+tests/unit/test_charm.py:6: in &lt;module&gt;
+    from charm import TakahēOperatorCharm
+E   ModuleNotFoundError: No module named &#x27;charm&#x27;
+=========================== short test summary info ============================
+ERROR tests/unit/test_charm.py
+=============================== 1 error in 0.71s ===============================</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-03-48-724Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-03-48-724Z" class="timestamp-link"><time datetime="2026-03-21T00:03:48.724Z" data-timestamp="2026-03-21T00:03:48.724Z">2026-03-21T00:03:48.724Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01KzhZu2P84gpybbQ3br5RZy">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Run single failing test with PYTHONPATH</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; PYTHONPATH=lib:src .tox/unit/bin/python3 -m pytest tests/unit/test_charm.py::test_pebble_ready_background -v -s --tb=long 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-03-50-105Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-03-50-105Z" class="timestamp-link"><time datetime="2026-03-21T00:03:50.105Z" data-timestamp="2026-03-21T00:03:50.105Z">2026-03-21T00:03:50.105Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>========================= 1 passed, 1 warning in 0.71s =========================</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-03-55-001Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-03-55-001Z" class="timestamp-link"><time datetime="2026-03-21T00:03:55.001Z" data-timestamp="2026-03-21T00:03:55.001Z">2026-03-21T00:03:55.001Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>It passes in isolation! Let me check if it's a test ordering issue:</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-03-55-710Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-03-55-710Z" class="timestamp-link"><time datetime="2026-03-21T00:03:55.710Z" data-timestamp="2026-03-21T00:03:55.710Z">2026-03-21T00:03:55.710Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01XL7qSYwMSNJ26uuFLvPHaB">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Run two tests sequentially</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; PYTHONPATH=lib:src .tox/unit/bin/python3 -m pytest tests/unit/test_charm.py::test_pebble_ready_web tests/unit/test_charm.py::test_pebble_ready_background -v -s --tb=short 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-03-57-437Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-03-57-437Z" class="timestamp-link"><time datetime="2026-03-21T00:03:57.437Z" data-timestamp="2026-03-21T00:03:57.437Z">2026-03-21T00:03:57.437Z</time></a></div><div class="message-content"><div class="tool-result tool-error"><div class="truncatable"><div class="truncatable-content"><pre>Exit code 1
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.0.2, pluggy-1.4.0 -- /home/ubuntu/takahe-operator/.tox/unit/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/ubuntu/takahe-operator
+configfile: pyproject.toml
+collecting ... collected 2 items
+
+tests/unit/test_charm.py::test_pebble_ready_web PASSED
+tests/unit/test_charm.py::test_pebble_ready_background FAILED
+
+=================================== FAILURES ===================================
+_________________________ test_pebble_ready_background _________________________
+tests/unit/test_charm.py:251: in test_pebble_ready_background
+    assert_running_state(
+tests/unit/test_charm.py:282: in assert_running_state
+    out_storage = out.get_storage(&quot;local-media&quot;)
+.tox/unit/lib/python3.12/site-packages/scenario/state.py:1738: in get_storage
+    raise ValueError(
+E   ValueError: storage: name=local-media, index=0 not found in the State
+------------------------------ Captured log call -------------------------------
+DEBUG    root:_main.py:332 ops 3.6.0 up and running.
+DEBUG    root:storage.py:68 Initializing SQLite local storage: :memory:.
+DEBUG    charms.prometheus_k8s.v0.prometheus_scrape:prometheus_scrape.py:1413 Invalid Prometheus alert rules folder at /tmp/tmpn5d5vjgv/src/prometheus_alert_rules: directory does not exist
+DEBUG    charms.loki_k8s.v1.loki_push_api:loki_push_api.py:1578 Invalid Loki alert rules folder at /tmp/tmpn5d5vjgv/src/loki_alert_rules: directory does not exist
+WARNING  charms.grafana_k8s.v0.grafana_dashboard:grafana_dashboard.py:1172 Invalid Grafana dashboards folder at /tmp/tmpn5d5vjgv/src/grafana_dashboards: directory does not exist
+DEBUG    root:_main.py:463 Emitting Juju event takahe_background_pebble_ready.
+DEBUG    charm:charm.py:316 Updating plan for takahe-background (Takahē background service -&gt; python3 manage.py runstator)
+INFO     charm:charm.py:336 Added updated layer &#x27;takahe-background&#x27; to Pebble plan.
+INFO     charm:charm.py:338 Updated services.
+DEBUG    charm:charm.py:345 Getting the workload version.
+DEBUG    ops.charm:charm.py:193 Adding unit status WaitingStatus(&#x27;Waiting for ingress.&#x27;)
+=============================== warnings summary ===============================
+tests/unit/test_charm.py::test_pebble_ready_web
+tests/unit/test_charm.py::test_pebble_ready_background
+  /home/ubuntu/takahe-operator/lib/charms/data_platform_libs/v0/data_interfaces.py:1167: DeprecationWarning: JujuVersion.from_environ() is deprecated, use self.model.juju_version instead
+    self._jujuversion = JujuVersion.from_environ()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_charm.py::test_pebble_ready_background - ValueError: s...
+=================== 1 failed, 1 passed, 2 warnings in 1.11s ====================</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-04-02-716Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-04-02-716Z" class="timestamp-link"><time datetime="2026-03-21T00:04:02.716Z" data-timestamp="2026-03-21T00:04:02.716Z">2026-03-21T00:04:02.716Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>Test pollution between <code>test_pebble_ready_web</code> and <code>test_pebble_ready_background</code>. Both use <code>testing.Storage("local-media")</code> with the same name/index. The <code>ctx</code> fixture creates a new Context each time, but there might be some global state in the data_platform_libs. Let me check if it's the <code>database_relation</code> ID being reused:</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-04-05-206Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-04-05-206Z" class="timestamp-link"><time datetime="2026-03-21T00:04:05.206Z" data-timestamp="2026-03-21T00:04:05.206Z">2026-03-21T00:04:05.206Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_011DmJmJEPPMqE5hQ2uc5nuv">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check relation/storage ID generation</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; PYTHONPATH=lib:src .tox/unit/bin/python3 -c &#34;
+from ops import testing
+r1 = testing.Relation(&#39;database&#39;, &#39;postgresql_client&#39;, remote_app_data={&#39;endpoints&#39;: &#39;db.local:8000&#39;})
+r2 = testing.Relation(&#39;database&#39;, &#39;postgresql_client&#39;, remote_app_data={&#39;endpoints&#39;: &#39;db.local:8000&#39;})
+print(&#39;r1.id:&#39;, r1.id)
+print(&#39;r2.id:&#39;, r2.id)
+s1 = testing.Storage(&#39;local-media&#39;)
+s2 = testing.Storage(&#39;local-media&#39;)
+print(&#39;s1:&#39;, s1)
+print(&#39;s2:&#39;, s2)
+print(&#39;s1 == s2:&#39;, s1 == s2)
+print(&#39;s1 is s2:&#39;, s1 is s2)
+&#34; 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-04-05-863Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-04-05-863Z" class="timestamp-link"><time datetime="2026-03-21T00:04:05.863Z" data-timestamp="2026-03-21T00:04:05.863Z">2026-03-21T00:04:05.863Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>r1.id: 1
+r2.id: 2
+s1: Storage(name=&#x27;local-media&#x27;, index=0)
+s2: Storage(name=&#x27;local-media&#x27;, index=1)
+s1 == s2: False
+s1 is s2: False</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-04-14-504Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-04-14-504Z" class="timestamp-link"><time datetime="2026-03-21T00:04:14.504Z" data-timestamp="2026-03-21T00:04:14.504Z">2026-03-21T00:04:14.504Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>There it is! Storage indices auto-increment globally. The second test gets <code>Storage(name='local-media', index=1)</code> but <code>get_storage("local-media")</code> defaults to looking for <code>index=0</code>. I need to reset the counter or explicitly set <code>index=0</code>.</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-04-18-983Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-04-18-983Z" class="timestamp-link"><time datetime="2026-03-21T00:04:18.983Z" data-timestamp="2026-03-21T00:04:18.983Z">2026-03-21T00:04:18.983Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_0149scsuZ6HHWH5jyqqsGU4K">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check Storage constructor for index param</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops.testing import Storage
+import inspect
+sig = inspect.signature(Storage.__init__)
+print(&#39;Storage.__init__:&#39;, sig)
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-04-19-174Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-04-19-174Z" class="timestamp-link"><time datetime="2026-03-21T00:04:19.174Z" data-timestamp="2026-03-21T00:04:19.174Z">2026-03-21T00:04:19.174Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>Storage.__init__: (self, name: &#x27;str&#x27;, *, index: &#x27;int&#x27; = &lt;factory&gt;) -&gt; None</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-04-31-563Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-04-31-563Z" class="timestamp-link"><time datetime="2026-03-21T00:04:31.563Z" data-timestamp="2026-03-21T00:04:31.563Z">2026-03-21T00:04:31.563Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_0165H36MsHdqtnrQzVBvKzwp">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Check get_storage signature</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">/tmp/ops-check/bin/python3 -c &#34;
+from ops.testing import State
+import inspect
+sig = inspect.signature(State.get_storage)
+print(&#39;get_storage:&#39;, sig)
+&#34;</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-04-31-776Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-04-31-776Z" class="timestamp-link"><time datetime="2026-03-21T00:04:31.776Z" data-timestamp="2026-03-21T00:04:31.776Z">2026-03-21T00:04:31.776Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>get_storage: (self, storage: &#x27;str&#x27;, /, *, index: &#x27;int&#x27; = 0) -&gt; &#x27;Storage&#x27;</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-04-36-572Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-04-36-572Z" class="timestamp-link"><time datetime="2026-03-21T00:04:36.572Z" data-timestamp="2026-03-21T00:04:36.572Z">2026-03-21T00:04:36.572Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>So <code>get_storage</code> defaults to <code>index=0</code> but the auto-incrementing counter means the second test's Storage gets <code>index=1</code>. The fix is to explicitly set <code>index=0</code> on every Storage:</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-04-43-298Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-04-43-298Z" class="timestamp-link"><time datetime="2026-03-21T00:04:43.298Z" data-timestamp="2026-03-21T00:04:43.298Z">2026-03-21T00:04:43.298Z</time></a></div><div class="message-content"><div class="file-tool edit-tool" data-tool-id="toolu_01DMNA3Uju8Wo9xAhX4fPdL1">
+<div class="file-tool-header edit-header"><span class="file-tool-icon">✏️</span> Edit <span class="file-tool-path">test_charm.py</span> <span class="edit-replace-all">(replace all)</span></div>
+<div class="file-tool-fullpath">/home/ubuntu/takahe-operator/tests/unit/test_charm.py</div>
+<div class="truncatable"><div class="truncatable-content">
+<div class="edit-section edit-old"><div class="edit-label">−</div><pre class="edit-content">    storage = testing.Storage(&#34;local-media&#34;)</pre></div>
+<div class="edit-section edit-new"><div class="edit-label">+</div><pre class="edit-content">    storage = testing.Storage(&#34;local-media&#34;, index=0)</pre></div>
+</div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-04-43-372Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-04-43-372Z" class="timestamp-link"><time datetime="2026-03-21T00:04:43.372Z" data-timestamp="2026-03-21T00:04:43.372Z">2026-03-21T00:04:43.372Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>The file /home/ubuntu/takahe-operator/tests/unit/test_charm.py has been updated. All occurrences were successfully replaced.</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-04-48-379Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-04-48-379Z" class="timestamp-link"><time datetime="2026-03-21T00:04:48.379Z" data-timestamp="2026-03-21T00:04:48.379Z">2026-03-21T00:04:48.379Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01BV1Gdt5jwxdG4DutTykuC9">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Run all unit tests</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; PYTHONPATH=lib:src .tox/unit/bin/python3 -m pytest tests/unit/ -v -s --tb=short 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-04-50-100Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-04-50-100Z" class="timestamp-link"><time datetime="2026-03-21T00:04:50.100Z" data-timestamp="2026-03-21T00:04:50.100Z">2026-03-21T00:04:50.100Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>======================== 19 passed, 6 warnings in 1.01s ========================</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-04-54-949Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-04-54-949Z" class="timestamp-link"><time datetime="2026-03-21T00:04:54.949Z" data-timestamp="2026-03-21T00:04:54.949Z">2026-03-21T00:04:54.949Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>All 19 tests pass. Now let me run it through tox to make sure the full pipeline works:</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-05-00-931Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-05-00-931Z" class="timestamp-link"><time datetime="2026-03-21T00:05:00.931Z" data-timestamp="2026-03-21T00:05:00.931Z">2026-03-21T00:05:00.931Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01EAn2oF31CZxvoizqxqfJU9">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Run full tox unit environment</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">export PATH=&#34;$HOME/.local/bin:$PATH&#34; &amp;&amp; rm -rf .tox/unit &amp;&amp; tox run -e unit 2&gt;&amp;1</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-05-05-698Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-05-05-698Z" class="timestamp-link"><time datetime="2026-03-21T00:05:05.698Z" data-timestamp="2026-03-21T00:05:05.698Z">2026-03-21T00:05:05.698Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>unit: venv&gt; /home/ubuntu/.local/share/uv/tools/tox/bin/uv venv -p /home/ubuntu/.local/share/uv/tools/tox/bin/python --allow-existing &#x27;--prompt=takahe-operator[unit]&#x27; --python-preference system /home/ubuntu/takahe-operator/.tox/unit
+unit: commands_pre[0]&gt; uv pip compile pyproject.toml --extra=unit --output-file=/home/ubuntu/takahe-operator/requirements-unit.txt
+Resolved 18 packages in 14ms
+# This file was autogenerated by uv via the following command:
+#    uv pip compile pyproject.toml --extra=unit --output-file=/home/ubuntu/takahe-operator/requirements-unit.txt
+annotated-types==0.6.0
+    # via pydantic
+cosl==1.6.1
+    # via takahe-operator (pyproject.toml)
+coverage==7.4.3
+    # via takahe-operator (pyproject.toml)
+importlib-metadata==8.7.1
+    # via opentelemetry-api
+iniconfig==2.0.0
+    # via pytest
+opentelemetry-api==1.40.0
+    # via ops
+ops==3.6.0
+    # via
+    #   takahe-operator (pyproject.toml)
+    #   cosl
+    #   ops-scenario
+ops-scenario==8.6.0
+    # via ops
+packaging==23.2
+    # via pytest
+pluggy==1.4.0
+    # via pytest
+pydantic==2.6.2
+    # via
+    #   takahe-operator (pyproject.toml)
+    #   cosl
+pydantic-core==2.16.3
+    # via pydantic
+pytest==8.0.2
+    # via takahe-operator (pyproject.toml)
+pyyaml==6.0.1
+    # via
+    #   cosl
+    #   ops
+    #   ops-scenario
+tenacity==9.1.4
+    # via cosl
+typing-extensions==4.10.0
+    # via
+    #   cosl
+    #   opentelemetry-api
+    #   ops-scenario
+    #   pydantic
+    #   pydantic-core
+websocket-client==1.7.0
+    # via ops
+zipp==3.23.0
+    # via importlib-metadata
+unit: commands_pre[1]&gt; uv pip sync /home/ubuntu/takahe-operator/requirements-unit.txt
+Using Python 3.12.3 environment at: .tox/unit
+Resolved 18 packages in 9ms
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 18 packages in 595ms
+ + annotated-types==0.6.0
+ + cosl==1.6.1
+ + coverage==7.4.3
+ + importlib-metadata==8.7.1
+ + iniconfig==2.0.0
+ + opentelemetry-api==1.40.0
+ + ops==3.6.0
+ + ops-scenario==8.6.0
+ + packaging==23.2
+ + pluggy==1.4.0
+ + pydantic==2.6.2
+ + pydantic-core==2.16.3
+ + pytest==8.0.2
+ + pyyaml==6.0.1
+ + tenacity==9.1.4
+ + typing-extensions==4.10.0
+ + websocket-client==1.7.0
+ + zipp==3.23.0
+unit: commands[0]&gt; coverage run --source=/home/ubuntu/takahe-operator/src -m pytest --tb native -v -s /home/ubuntu/takahe-operator/tests/unit
+[1m============================= test session starts ==============================[0m
+platform linux -- Python 3.12.3, pytest-8.0.2, pluggy-1.4.0 -- /home/ubuntu/takahe-operator/.tox/unit/bin/python3
+cachedir: .tox/unit/.pytest_cache
+rootdir: /home/ubuntu/takahe-operator
+configfile: pyproject.toml
+[1mcollecting ... [0mcollected 19 items
+
+tests/unit/test_charm.py::test_add_superuser_action [32mPASSED[0m
+tests/unit/test_charm.py::test_cycle_secret_key_action_nonleader [32mPASSED[0m
+tests/unit/test_charm.py::test_cycle_secret_key_action_no_peers [32mPASSED[0m
+tests/unit/test_charm.py::test_cycle_secret_key_action_no_peer_data [32mPASSED[0m
+tests/unit/test_charm.py::test_cycle_secret_key_action_no_secret_yet [32mPASSED[0m
+tests/unit/test_charm.py::test_cycle_secret_key_action_leader [32mPASSED[0m
+tests/unit/test_charm.py::test_start [32mPASSED[0m
+tests/unit/test_charm.py::test_install_non_leader [32mPASSED[0m
+tests/unit/test_charm.py::test_install_leader [32mPASSED[0m
+tests/unit/test_charm.py::test_peer_created_non_leader [32mPASSED[0m
+tests/unit/test_charm.py::test_peer_created_leader [32mPASSED[0m
+tests/unit/test_charm.py::test_pebble_ready_web [32mPASSED[0m
+tests/unit/test_charm.py::test_pebble_ready_background [32mPASSED[0m
+tests/unit/test_charm.py::test_pebble_ready_no_connect[takahe-web] [32mPASSED[0m
+tests/unit/test_charm.py::test_pebble_ready_no_connect[takahe-background] [32mPASSED[0m
+tests/unit/test_charm.py::test_completely_installed[secret_changed] [32mPASSED[0m
+tests/unit/test_charm.py::test_completely_installed[config_changed] [32mPASSED[0m
+tests/unit/test_charm.py::test_upgrade_charm [32mPASSED[0m
+tests/unit/test_charm.py::test_database_ready [32mPASSED[0m
+
+[33m=============================== warnings summary ===============================[0m
+tests/unit/test_charm.py::test_pebble_ready_web
+tests/unit/test_charm.py::test_pebble_ready_background
+tests/unit/test_charm.py::test_completely_installed[secret_changed]
+tests/unit/test_charm.py::test_completely_installed[config_changed]
+tests/unit/test_charm.py::test_upgrade_charm
+tests/unit/test_charm.py::test_database_ready
+  /home/ubuntu/takahe-operator/lib/charms/data_platform_libs/v0/data_interfaces.py:1167: DeprecationWarning: JujuVersion.from_environ() is deprecated, use self.model.juju_version instead
+    self._jujuversion = JujuVersion.from_environ()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+[33m======================== [32m19 passed[0m, [33m[1m6 warnings[0m[33m in 2.00s[0m[33m ========================[0m
+unit: commands[1]&gt; coverage report
+Name           Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------
+src/charm.py     290     97     82     17    65%   120, 123-126, 139, 143, 145-153, 161, 166, 168-170, 192-&gt;exit, 206-207, 219-220, 225-226, 271-277, 283-292, 295-300, 310-312, 334-&gt;340, 354-356, 370-371, 380, 388-389, 398-408, 424-&gt;430, 446-451, 456-461, 464-494
+----------------------------------------------------------
+TOTAL            290     97     82     17    65%
+  unit: OK (4.26=setup[0.08]+cmd[0.05,0.62,3.24,0.27] seconds)
+  congratulations :) (4.28 seconds)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-05-10-620Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-05-10-620Z" class="timestamp-link"><time datetime="2026-03-21T00:05:10.620Z" data-timestamp="2026-03-21T00:05:10.620Z">2026-03-21T00:05:10.620Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>All 19 tests pass with 65% coverage. Let me clean up the temp venv:</p></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-05-15-814Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-05-15-814Z" class="timestamp-link"><time datetime="2026-03-21T00:05:15.814Z" data-timestamp="2026-03-21T00:05:15.814Z">2026-03-21T00:05:15.814Z</time></a></div><div class="message-content">
+<div class="tool-use bash-tool" data-tool-id="toolu_01WFzu34guFfUkarpEUBhyKd">
+<div class="tool-header"><span class="tool-icon">$</span> Bash</div>
+<div class="tool-description">Clean up temp venv</div><div class="truncatable"><div class="truncatable-content"><pre class="bash-command">rm -rf /tmp/ops-check</pre></div><button class="expand-btn">Show more</button></div>
+</div></div></div>
+<div class="message tool-reply" id="msg-2026-03-21T00-05-15-898Z"><div class="message-header"><span class="role-label">Tool reply</span><a href="#msg-2026-03-21T00-05-15-898Z" class="timestamp-link"><time datetime="2026-03-21T00:05:15.898Z" data-timestamp="2026-03-21T00:05:15.898Z">2026-03-21T00:05:15.898Z</time></a></div><div class="message-content"><div class="tool-result"><div class="truncatable"><div class="truncatable-content"><pre>(Bash completed with no output)</pre></div><button class="expand-btn">Show more</button></div></div></div></div>
+<div class="message assistant" id="msg-2026-03-21T00-05-31-948Z"><div class="message-header"><span class="role-label">Assistant</span><a href="#msg-2026-03-21T00-05-31-948Z" class="timestamp-link"><time datetime="2026-03-21T00:05:31.948Z" data-timestamp="2026-03-21T00:05:31.948Z">2026-03-21T00:05:31.948Z</time></a></div><div class="message-content">
+<div class="assistant-text"><p>All done. Here's a summary of everything that was changed:</p>
+<p><strong>Three bug fixes in <code>src/charm.py</code>:</strong>
+1. <strong>Typo fix</strong>: <code>TAKAKE_USE_PROXY_HEADERS</code> → <code>TAKAHE_USE_PROXY_HEADERS</code>
+2. <strong>Duplicate migrate removed</strong>: Deleted the broken first <code>container.exec(["python3", "manage.py", "migrate"])</code> call in <code>_on_upgrade_charm</code> that had no <code>working_dir</code> or <code>environment</code>
+3. <strong>Private API replaced</strong>: Replaced <code>self.database._generate_secret_label()</code> + manual secret lookup with the public <code>self.database.fetch_relation_data()</code> API, which resolves secrets automatically</p>
+<p><strong>Dependency modernization:</strong>
+- <strong>ops</strong>: <code>~=2.11</code> → <code>&gt;=3.0</code> (now at 3.6.0)
+- <strong>cosl</strong>: unpinned → <code>&gt;=0.0.40</code> (now at 1.6.1)
+- <strong>ops-scenario</strong>: standalone package → <code>ops[testing]</code> (now at 8.6.0, integrated into ops)
+- <strong>tox.ini</strong>: Removed all <code>pip install uv</code> lines, added <code>tox-uv&gt;=1.0</code> as a tox requirement
+- <strong>charm-libs</strong>: Added <code>charm-libs</code> section to <code>charmcraft.yaml</code> and fetched latest versions of all 6 libraries</p>
+<p><strong>Test migration (<code>tests/unit/test_charm.py</code>):</strong>
+- <code>import scenario</code> → <code>from ops import testing</code>
+- Event specification: string names → <code>ctx.on.start()</code>, <code>ctx.on.pebble_ready(container)</code>, etc.
+- Actions: <code>ctx.run_action(Action(...))</code> → <code>ctx.run(ctx.on.action(...))</code> + <code>pytest.raises(ActionFailed)</code> for failures
+- Secrets: revision dicts → <code>tracked_content</code>/<code>latest_content</code>
+- Collections: lists → sets
+- Accessors: <code>out.containers[0]</code> → <code>out.get_container("name")</code>
+- Renamed: <code>exec_mock</code> → <code>execs</code>, <code>ExecOutput</code> → <code>Exec</code>, <code>service_status</code> → <code>service_statuses</code>
+- Fixed auto-incrementing Storage index issue with explicit <code>index=0</code></p></div></div></div>
+<div class="message user" id="msg-2026-03-21T05-26-50-827Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-03-21T05-26-50-827Z" class="timestamp-link"><time datetime="2026-03-21T05:26:50.827Z" data-timestamp="2026-03-21T05:26:50.827Z">2026-03-21T05:26:50.827Z</time></a></div><div class="message-content">
+<div class="user-content"><p><local-command-caveat>Caveat: The messages below were generated by the user while running local commands. DO NOT respond to these messages or otherwise consider them in your response unless the user explicitly asks you to.</local-command-caveat></p></div></div></div>
+<div class="message user" id="msg-2026-03-21T05-26-50-827Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-03-21T05-26-50-827Z" class="timestamp-link"><time datetime="2026-03-21T05:26:50.827Z" data-timestamp="2026-03-21T05:26:50.827Z">2026-03-21T05:26:50.827Z</time></a></div><div class="message-content">
+<div class="user-content"><p><command-name>/exit</command-name>
+            <command-message>exit</command-message>
+            <command-args></command-args></p></div></div></div>
+<div class="message user" id="msg-2026-03-21T05-26-50-827Z"><div class="message-header"><span class="role-label">User</span><a href="#msg-2026-03-21T05-26-50-827Z" class="timestamp-link"><time datetime="2026-03-21T05:26:50.827Z" data-timestamp="2026-03-21T05:26:50.827Z">2026-03-21T05:26:50.827Z</time></a></div><div class="message-content">
+<div class="user-content"><p><local-command-stdout>Catch you later!</local-command-stdout></p></div></div></div>
+
+
+<div class="pagination">
+<a href="index.html" class="index-link">Index</a>
+<a href="page-001.html">&larr; Prev</a>
+<a href="page-001.html">1</a>
+<span class="current">2</span>
+<span class="disabled">Next &rarr;</span>
+</div>
+
+    </div>
+    <script>
+document.querySelectorAll('time[data-timestamp]').forEach(function(el) {
+    const timestamp = el.getAttribute('data-timestamp');
+    const date = new Date(timestamp);
+    const now = new Date();
+    const isToday = date.toDateString() === now.toDateString();
+    const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    if (isToday) { el.textContent = timeStr; }
+    else { el.textContent = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + timeStr; }
+});
+document.querySelectorAll('pre.json').forEach(function(el) {
+    let text = el.textContent;
+    text = text.replace(/"([^"]+)":/g, '<span style="color: #ce93d8">"$1"</span>:');
+    text = text.replace(/: "([^"]*)"/g, ': <span style="color: #81d4fa">"$1"</span>');
+    text = text.replace(/: (\d+)/g, ': <span style="color: #ffcc80">$1</span>');
+    text = text.replace(/: (true|false|null)/g, ': <span style="color: #f48fb1">$1</span>');
+    el.innerHTML = text;
+});
+document.querySelectorAll('.truncatable').forEach(function(wrapper) {
+    const content = wrapper.querySelector('.truncatable-content');
+    const btn = wrapper.querySelector('.expand-btn');
+    if (content.scrollHeight > 250) {
+        wrapper.classList.add('truncated');
+        btn.addEventListener('click', function() {
+            if (wrapper.classList.contains('truncated')) { wrapper.classList.remove('truncated'); wrapper.classList.add('expanded'); btn.textContent = 'Show less'; }
+            else { wrapper.classList.remove('expanded'); wrapper.classList.add('truncated'); btn.textContent = 'Show more'; }
+        });
+    }
+});
+</script>
+</body>
+</html>

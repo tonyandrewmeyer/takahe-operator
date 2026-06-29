@@ -1,0 +1,334 @@
+# This file configures Charmcraft.
+# See https://documentation.ubuntu.com/charmcraft/stable/reference/files/charmcraft-yaml-file/
+
+type: charm
+name: takahe-k8s
+title: Takahē operator for Kubernetes
+summary: |
+  Deploy and operate a Takahē ActivityPub server on Kubernetes.
+description: |
+  [Takahē](https://jointakahe.org) is an ActivityPub server designed for efficient
+  use on small- to medium-size installations, allowing multiple domains on the same
+  infrastructure.
+
+  This charm manages the lifecycle and "day 2" operations of a Takahē instance on
+  Kubernetes. It handles database migrations, secret rotation, media storage
+  configuration (local, S3, or GCS), background task scaling, email delivery,
+  observability integration, and more.
+
+  Takahē can interact with other ActivityPub servers in the Fediverse, such as
+  Mastodon, Lemmy, micro.blog, or PeerTube. This charm makes it easy to deploy and
+  manage Takahē with Juju, whether on a local MicroK8s, a bare metal server, or a
+  private or public cloud Kubernetes.
+
+# Documentation:
+# https://documentation.ubuntu.com/charmcraft/stable/howto/build-guides/select-platforms/
+base: ubuntu@24.04
+platforms:
+  amd64:
+  arm64:
+
+assumes:
+  - juju >= 3.6
+  - k8s-api
+
+parts:
+  charm:
+    plugin: uv
+    source: .
+    build-snaps:
+      - astral-uv
+
+charm-libs:
+  - lib: data-platform-libs.database_requires
+    version: "0"
+  - lib: grafana-k8s.grafana_dashboard
+    version: "0"
+  - lib: loki-k8s.loki_push_api
+    version: "1"
+  - lib: observability-libs.juju_topology
+    version: "0"
+  - lib: prometheus-k8s.prometheus_scrape
+    version: "0"
+  - lib: traefik-k8s.ingress
+    version: "2"
+
+peers:
+  takahe-peer:
+    interface: takahe-peers
+
+requires:
+  database:
+    interface: postgresql_client
+    limit: 1
+  ingress:
+    interface: ingress
+    limit: 1
+  log-proxy:
+    interface: loki_push_api
+    optional: true
+  cache:
+    interface: redis
+    optional: true
+
+provides:
+  metrics-endpoint:
+    interface: prometheus_scrape
+  grafana-dashboard:
+    interface: grafana_dashboard
+
+config:
+  options:
+    main-domain:
+      description: |
+        The domain name that will be used for default links (such as in emails).
+        Does not need to be the same as any domain you are hosting user accounts on.
+        Must be provided.
+      type: string
+    media-uri:
+      default: local://
+      description: |
+        URI where media should be stored. Supported values:
+        - `local://` for Juju filesystem storage (served at /media/)
+        - `gcs://bucket-name` for Google Cloud Storage
+        - `s3://juju-secret-id` where the Juju secret has `access-key`,
+          `secret-key`, `endpoint`, and `bucket` fields
+      type: string
+    email-uri:
+      default: console://localhost
+      description: |
+        URI describing how Takahē should send email. Examples:
+        - `smtp://user:pass@host:587/?tls=true`
+        - `sendgrid://api-key-here`
+        - `console://localhost` (logs email to stdout, default)
+      type: string
+    email-from:
+      default: ""
+      description: |
+        Email address to send emails from. Defaults to `takahē@<main-domain>`.
+      type: string
+    auto-admin-email:
+      default: ""
+      description: |
+        Email address of the initial administrator. If unset, defaults to
+        `takahē@<main-domain>`. The `add-superuser` action is preferred for
+        creating administrators.
+      type: string
+    error-emails:
+      default: ""
+      description: |
+        Comma-separated list of email addresses that should receive error emails
+        when Sentry is not configured.
+      type: string
+    sentry-dsn:
+      default: ""
+      description: Sentry DSN for error reporting.
+      type: string
+    sentry-environment:
+      default: production
+      description: Sentry environment tag.
+      type: string
+    sentry-sample-rate:
+      default: 1.0
+      description: Sentry event sample rate.
+      type: float
+    sentry-traces-sample-rate:
+      default: 0.01
+      description: Sentry trace sample rate.
+      type: float
+    stator-concurrency:
+      default: 20
+      description: |
+        Number of Stator tasks to run in parallel across all models.
+      type: int
+    stator-concurrency-per-model:
+      default: 4
+      description: |
+        Maximum number of concurrent Stator workers for a single model.
+      type: int
+    remote-prune-horizon:
+      default: 90
+      description: |
+        How long, in days, until remote posts and identities are pruned if nobody
+        local has interacted with them. Set to 0 to disable pruning.
+      type: int
+    remote-timeout:
+      default: "5.0"
+      description: |
+        Request timeout, in seconds, when talking to remote ActivityPub servers.
+        Can also be a comma-separated tuple of floats for (connect, read, write, pool).
+      type: string
+    debug:
+      default: false
+      description: |
+        Enable Django debug mode. Never enable this in production as it exposes
+        sensitive information.
+      type: boolean
+    environment:
+      default: production
+      description: |
+        The currently running environment, used for Sentry and other tooling.
+      type: string
+    allowed-hosts:
+      default: ""
+      description: |
+        Comma-separated list of allowed values for the HOST header. Defaults to
+        accepting all hosts (`*`).
+      type: string
+    csrf-hosts:
+      default: ""
+      description: |
+        Comma-separated list of hosts to accept for CSRF.
+      type: string
+    cors-hosts:
+      default: ""
+      description: |
+        Comma-separated list of hosts to accept for CORS.
+      type: string
+    robots-txt-disallowed-user-agents:
+      default: ""
+      description: |
+        Comma-separated list of user agents to disallow in robots.txt.
+      type: string
+    media-max-image-filesize-mb:
+      default: 10
+      description: Maximum uploaded image filesize in megabytes.
+      type: int
+    avatar-max-image-filesize-kb:
+      default: 1000
+      description: Maximum remote avatar filesize in kilobytes.
+      type: int
+    emoji-max-image-filesize-kb:
+      default: 200
+      description: Maximum remote emoji filesize in kilobytes.
+      type: int
+    search-enabled:
+      default: true
+      description: |
+        Whether search features such as full text search should be enabled
+        (placeholder setting, currently has no effect).
+      type: boolean
+    allow-user-migration:
+      default: false
+      description: |
+        Whether user migration is allowed. Off by default until outbound migration
+        is complete.
+      type: boolean
+    db-connect-timeout:
+      default: 10
+      description: Database connection timeout in seconds.
+      type: int
+    db-ssl-mode:
+      default: ""
+      description: |
+        PostgreSQL SSL mode. If set to `require`, `verify-ca`, or `verify-full`,
+        the charm will request TLS information from the database relation and
+        append it to the DSN. Leave empty to disable TLS.
+      type: string
+    web-workers:
+      default: 4
+      description: |
+        Number of gunicorn worker processes for the web container.
+      type: int
+    web-threads:
+      default: 1
+      description: |
+        Number of gunicorn worker threads for the web container.
+      type: int
+    web-timeout:
+      default: 30
+      description: |
+        Gunicorn worker timeout in seconds.
+      type: int
+
+actions:
+  add-superuser:
+    description: Add a new superuser account to the instance.
+    params:
+      username:
+        description: Username for the new superuser
+        type: string
+      email:
+        description: Email for the new superuser
+        type: string
+    additionalProperties: false
+    required:
+      - username
+      - email
+
+  cycle-secret-key:
+    description: |
+      Generate a new internal Django secret key. This invalidates all sessions,
+      forcing users to log in again. Useful after a security breach and as part
+      of a regular secret rotation cadence.
+    additionalProperties: false
+
+  generate-vapid-keys:
+    description: |
+      Generate a new VAPID key pair for Web Push notifications. The public and
+      private keys are stored as a Juju secret and passed to Takahē. Existing
+      push subscriptions may be invalidated.
+    additionalProperties: false
+
+  prune-posts:
+    description: |
+      Run `manage.py pruneposts` to remove old remote posts that nobody local
+      has interacted with.
+    params:
+      horizon:
+        description: Override the remote prune horizon, in days.
+        type: integer
+    additionalProperties: false
+
+  prune-identities:
+    description: |
+      Run `manage.py pruneidentities` to remove old remote identities that
+      nobody local has interacted with.
+    params:
+      horizon:
+        description: Override the remote prune horizon, in days.
+        type: integer
+    additionalProperties: false
+
+  migrate:
+    description: |
+      Run `manage.py migrate` manually. This is normally handled automatically
+      on upgrade and database relation events, but can be invoked manually for
+      recovery or after restoring a backup.
+    additionalProperties: false
+
+  get-admin-password:
+    description: |
+      Retrieve the automatically-generated admin password for the superuser
+      created by the `add-superuser` action. The password is stored in a Juju
+      secret.
+    additionalProperties: false
+
+containers:
+  takahe-web:
+    resource: takahe-image
+    mounts:
+      - storage: media-cache
+        location: /cache/
+      - storage: local-media
+        location: /media/
+  takahe-background:
+    resource: takahe-image
+    mounts:
+      - storage: local-media
+        location: /media/
+  metrics-exporter:
+    resource: takahe-image
+
+storage:
+  local-media:
+    type: filesystem
+  media-cache:
+    type: filesystem
+    minimum-size: 1G
+
+resources:
+  takahe-image:
+    type: oci-image
+    description: OCI image for the Takahē containers
+    upstream-source: jointakahe/takahe:latest
