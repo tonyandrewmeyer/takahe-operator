@@ -29,7 +29,7 @@ dependencies = [
 
 [dependency-groups]
 lint = [
-    "ruff",
+    "ruff>=0.16.0",
     "codespell",
     "pyright",
 ]
@@ -62,29 +62,39 @@ minversion = "6.0"
 log_cli_level = "INFO"
 
 # Linting tools configuration
+[tool.codespell]
+skip = "build,lib,venv,icon.svg,.tox,.git,.mypy_cache,.ruff_cache,.coverage"
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.11"
+pythonPlatform = "All"
+typeCheckingMode = "strict"
+reportMissingTypeStubs = false
+
 [tool.ruff]
 line-length = 99
 target-version = "py311"
-extend-exclude = ["__pycache__", "*.egg_info"]
+extend-exclude = [
+    "__pycache__",
+    "*.egg_info",
+    "lib",
+]
 
 [tool.ruff.lint]
 select = [
-    # Pyflakes
-    "F",
-    # Pycodestyle
     "E",
     "W",
-    # isort
-    "I001",
-    # pep8-naming
+    "F",
+    "C4",
     "N",
-    # flake8-builtins
-    "A",
-    # pydocstyle
     "D",
+    "I",
+    "UP",
+    "B",
+    "RUF",
 ]
 ignore = [
-    "E501",
     "D105",
     "D107",
     "D203",
@@ -98,18 +108,8 @@ ignore = [
     "D408",
     "D409",
     "D413",
+    "E501",
 ]
-per-file-ignores = {"tests/*" = ["D100", "D101", "D102", "D103", "D104"]}
 
-[tool.ruff.lint.mccabe]
-max-complexity = 10
-
-[tool.codespell]
-skip = "build,lib,venv,icon.svg,.tox,.git,.mypy_cache,.ruff_cache,.coverage"
-
-[tool.pyright]
-include = ["src"]
-pythonVersion = "3.11"
-pythonPlatform = "All"
-typeCheckingMode = "strict"
-reportMissingTypeStubs = false
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "S108", "PLR2004", "ARG", "SLF001", "N802", "N803", "N806", "D"]
